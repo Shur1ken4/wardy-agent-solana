@@ -28,6 +28,37 @@ Two kinds of projects, and nobody joins them:
 
 Wider context: V12's review of x402 found the default client [had no spending limit before Aug 2026](https://labs.cloudsecurityalliance.org/research/csa-research-note-x402-agent-payment-sdk-flaws-20261025-csa/), and a Solana facilitator bug accepted a transaction that moved no tokens.
 
+## The founder view (2026-11-19)
+
+**Market.** Solana is where agents pay. The Solana Foundation's own [pay-kit](https://github.com/solana-foundation/pay-kit)
+(x402 + MPP, nine languages, `pay` CLI) makes "an agent pays any API in USDC" one line of code. Its pitch includes
+**"No chargebacks. Payments are final."** Great for sellers. For an agent that was tricked, it means the money is gone.
+
+**Pain.** The 402 answer that tells the agent what to pay (amount, `pay_to`, mint) comes from the server being paid.
+That's untrusted input, and the agent obeys it. A server can ask for the whole balance, send a lookalike address,
+swap USDC for a fake mint, charge twice ("payment failed, retry"), or creep its price up. Caps don't see most of
+this: every one of those can fit under a limit.
+
+**Who buys first.** Developers who give an agent a USDC balance and let it call paid APIs (pay-kit, x402, MCP tools).
+They need one line: wrap the pay call, get a verdict, sleep at night.
+
+**One-liner.** *Stablecoins have no chargebacks. Wardy Agent is the check before the money leaves.*
+
+**Why insanely better, not just different.** Every Solana competitor does one half:
+
+| | Caps vaults (AgentGuard, AgentSafe, SolAgent Vault, SkillGuard) | Pre-sign checkers (solguard, solana-tx-firewall, SolShield) | **Wardy Agent** |
+|---|---|---|---|
+| Agent can skip the check | no | **yes** (advice only) | no |
+| Knows who you've really paid (lookalike, duplicate, price creep) | no | no | **yes** |
+| Same invoice paid twice | allowed | allowed | **refused by the chain** (receipt PDA per invoice) |
+| Hidden approve / fake mint / drain | partly | yes | yes |
+| Shared list of bad payees, with evidence, revocable | no | no | **yes, on chain** |
+| Publishes its own misses and false blocks | no | no | **yes** |
+
+**Entertaining.** A public "Rob the agent" page: a devnet vault with real test USDC sits behind Wardy. Anyone can
+craft a malicious 402 response and try to make it pay. Every attempt shows up live with its verdict. If you get
+through, you're on the wall of fame and we publish the miss. (This is the "Trick the shield" idea, rebuilt for Solana.)
+
 ## Our angle: two locks
 
 > **Spending limits decide how much. Wardy Agent checks who, why, and what the transaction really does, and the chain refuses to pay without its signed verdict.**
