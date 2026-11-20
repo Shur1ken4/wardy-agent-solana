@@ -57,14 +57,14 @@ describe("payeeParts: marking what gives a lookalike away", () => {
 
 describe("amounts and assets", () => {
   it("names the two assets the demo uses, and doesn't invent others", () => {
-    expect(assetLabel("nep141:wrap.near")).toBe("NEAR");
-    expect(assetLabel("nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1")).toBe("USDC");
+    expect(assetLabel("spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV")).toBe("USDC");
+    expect(assetLabel("spl:So11111111111111111111111111111111111111112")).toBe("wSOL");
     expect(assetLabel("other")).toBe("other");
-    expect(assetLabel("nep141:a-very-long-token-contract-name.near")).toContain("…");
+    expect(assetLabel("spl:3hvL5QhYLjUMzvro3DK39g2JEQejtumknCtr9zA5dH9N")).toContain("…");
   });
 
   it("shows the amount exactly as it was signed", () => {
-    expect(formatAmount("10.36", "nep141:wrap.near")).toBe("10.36 NEAR");
+    expect(formatAmount("10.36", "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV")).toBe("10.36 USDC");
     expect(formatAmount("0.010", "x")).toBe("0.010 x");
   });
 });
@@ -72,25 +72,24 @@ describe("amounts and assets", () => {
 describe("txUrl: a link only where there's something to see", () => {
   it("has no link for a mock payment: there's no transaction", () => {
     expect(txUrl("offline", "mock", "mock-123")).toBeNull();
-    expect(txUrl("testnet", "mock", "mock-123")).toBeNull();
+    expect(txUrl("devnet", "mock", "mock-123")).toBeNull();
   });
 
   it("has no link without a hash", () => {
-    expect(txUrl("testnet", "outlayer", undefined)).toBeNull();
+    expect(txUrl("devnet", "solana-vault", undefined)).toBeNull();
   });
 
   it("points at the right network", () => {
-    expect(txUrl("testnet", "outlayer", "ABC")).toBe("https://testnet.near.rocks/tx/ABC");
-    expect(txUrl("live", "agent-connect", "ABC")).toBe("https://near.rocks/tx/ABC");
+    expect(txUrl("devnet", "solana-vault", "ABC")).toBe("https://explorer.solana.com/tx/ABC?cluster=devnet");
   });
 
   it("has no link in offline mode, whatever the provider says", () => {
-    expect(txUrl("offline", "outlayer", "ABC")).toBeNull();
+    expect(txUrl("offline", "solana-vault", "ABC")).toBeNull();
   });
 });
 
 describe("approvalQuestion: the words the owner decides on", () => {
-  const base = { payee: "acme-shop.near", amount: "2", asset: "nep141:wrap.near" };
+  const base = { payee: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", amount: "2", asset: "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV" };
   const signal = (code: string, evidence: Record<string, unknown> = {}) => ({ detector: "duplicate" as const, code, severity: "high" as const, points: 40, message: "x", evidence });
 
   it.each(["DUPLICATE_INVOICE", "DUPLICATE_PAYMENT_WINDOW", "RETRY_PRESSURE"])("%s is a repeat, and says so", (code) => {
@@ -108,13 +107,14 @@ describe("approvalQuestion: the words the owner decides on", () => {
   });
 
   it("keeps the amount and asset together", () => {
-    expect(approvalQuestion({ ...base, signals: [] }).headline).toContain("2 NEAR");
+    expect(approvalQuestion({ ...base, signals: [] }).headline).toContain("2 USDC");
   });
 });
 
 describe("codeWords", () => {
   it("says it plainly", () => {
     expect(codeWords("LOOKALIKE_HOMOGLYPH")).toBe("Lookalike name");
+    expect(codeWords("LOOKALIKE_ADDRESS_POISONING")).toBe("Poisoned address");
   });
   it("has a readable fallback, not a raw code", () => {
     expect(codeWords("SOME_NEW_CODE")).toBe("Some new code");

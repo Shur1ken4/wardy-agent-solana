@@ -23,9 +23,9 @@ const TOOLS: [string, string][] = [
 ];
 
 const EXAMPLES = [
-  { payee: "acme-shop.near", note: "a payee the owner pays" },
-  { payee: "g1obex-supply.near", note: "a lookalike" },
-  { payee: "no-such-account-here.near", note: "doesn't exist" },
+  { payee: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", note: "a payee the owner pays" },
+  { payee: "AYB42Qu8a994i2L9dqCkBfNY4XLAcdgKykkHCCFA5zeF", note: "a poisoned copy of another" },
+  { payee: "0x4f3a9c1e7b2d8a6f0c5e9b3d1a7f2c8e6b4d0a91", note: "can't exist on Solana" },
 ];
 
 function CopyLine({ text }: { text: string }) {
@@ -53,7 +53,7 @@ function CopyLine({ text }: { text: string }) {
 
 function TryCheck() {
   const { policy, health } = useDashboard();
-  const [payee, setPayee] = useState("g1obex-supply.near");
+  const [payee, setPayee] = useState("AYB42Qu8a994i2L9dqCkBfNY4XLAcdgKykkHCCFA5zeF");
   const [amount, setAmount] = useState("1.5");
   const [asked, setAsked] = useState<Record<string, unknown> | null>(null);
   const [answer, setAnswer] = useState<VerdictView | null>(null);
@@ -185,9 +185,7 @@ export function Agents() {
           {hosted && owner ? (
             <section className="card card-pad">
               <h2 className="block-title">Connect your agent to this server</h2>
-              <p className="note">
-                Your agent's token, and whether it's connected, are on <Link className="link" to="/account">Your account</Link>.
-              </p>
+              <p className="note">Your agent's token is in the server's data folder.</p>
             </section>
           ) : null}
           {hosted && !owner ? <HostedConnect /> : null}
@@ -197,7 +195,7 @@ export function Agents() {
             <CopyLine text={CONNECT_COMMAND} />
             {offline ? (
               <p className="note" style={{ marginTop: 12 }}>
-                Then ask your agent: <em>"Use wardy_pay to pay 2 wNEAR to acme-sh0p.near for invoice 77."</em> You should see <code>BLOCK</code>, and the payment show up on <a className="link" href="/">Live checks</a>.
+                Then ask your agent: <em>"Use wardy_pay to pay 2 USDC to EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju for invoice 77."</em> You should see <code>BLOCK</code>, and the payment show up on <a className="link" href="/">Live checks</a>.
               </p>
             ) : (
               <p className="note" style={{ marginTop: 12 }}>

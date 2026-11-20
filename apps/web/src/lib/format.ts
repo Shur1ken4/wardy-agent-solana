@@ -1,12 +1,12 @@
 // Turning engine data into plain words. Nothing here decides anything, and nothing here makes up a number.
 import type { Signal, Verdict, VerdictExecution } from "@wardy-agent/core";
 
-const WNEAR_ASSET = "nep141:wrap.near";
-const USDC_ASSET = "nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1";
+const USDC_ASSET = "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV";
+const WSOL_ASSET = "spl:So11111111111111111111111111111111111111112";
 
 export function assetLabel(asset: string): string {
-  if (asset === WNEAR_ASSET) return "NEAR";
   if (asset === USDC_ASSET) return "USDC";
+  if (asset === WSOL_ASSET) return "wSOL";
   return asset.length > 18 ? `${asset.slice(0, 8)}…${asset.slice(-6)}` : asset;
 }
 
@@ -58,8 +58,7 @@ export function lookalikeSignal(signals: readonly Signal[]): Signal | undefined 
 /** Where a real transaction can be seen. A mock ledger has nowhere to link to, so this returns nothing for it. */
 export function txUrl(mode: string | undefined, provider: string | undefined, txHash: string | undefined): string | null {
   if (!txHash || provider === "mock") return null;
-  if (mode === "testnet") return `https://testnet.near.rocks/tx/${txHash}`;
-  if (mode === "live") return `https://near.rocks/tx/${txHash}`;
+  if (mode === "devnet") return `https://explorer.solana.com/tx/${txHash}?cluster=devnet`;
   return null;
 }
 

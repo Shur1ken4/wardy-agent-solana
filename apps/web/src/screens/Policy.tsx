@@ -35,13 +35,13 @@ export function Policy() {
           ) : (
             <p className="card-pad muted">Loading the rules.</p>
           )}
-          {rules ? <p className="note rules-note">Amounts are in the payment's own asset: NEAR or USDC.</p> : null}
+          {rules ? <p className="note rules-note">Amounts are in USDC. The vault on Solana holds its own copy of the caps.</p> : null}
         </section>
         <div style={{ display: "grid", gap: 14 }}>
           <section className="card card-pad">
             <div className="tile-label">Who can spend</div>
             <p className="statement" style={{ marginTop: 8 }}>{policy?.whoCanSpend ?? "Wardy Agent only"}</p>
-            <p className="note" style={{ marginTop: 10 }}>Worker agents hold no keys and no spend grant. To pay anyone, they have to ask, so they can't skip the check.</p>
+            <p className="note" style={{ marginTop: 10 }}>Worker agents hold no keys. The vault pays only with Wardy Agent's signature, so they can't skip the check.</p>
           </section>
           <section className="card card-pad">
             <h2 className="block-title">Custody provider</h2>
@@ -49,11 +49,11 @@ export function Policy() {
               <dt>Provider</dt>
               <dd className="mono">{policy?.provider ?? health?.provider ?? ""}</dd>
               <dt>Mode</dt>
-              <dd>{health?.mode === "offline" ? "Offline: a mock ledger, so no real money exists here" : health?.mode === "testnet" ? "NEAR testnet: free test tokens" : health?.mode === "live" ? "Live: real money" : ""}</dd>
+              <dd>{health?.mode === "offline" ? "Offline: a mock ledger, so no real money exists here" : health?.mode === "devnet" ? "Solana devnet: test money" : ""}</dd>
               <dt>Owner</dt>
               <dd className="mono">{policy?.ownerId ?? ""}</dd>
             </dl>
-            <p className="note" style={{ marginTop: 12 }}>The provider enforces limits, assets and budget. Wardy Agent alone checks who is being paid.</p>
+            <p className="note" style={{ marginTop: 12 }}>The vault program enforces the caps, one payment per invoice, and the Wardy Network's flags. Wardy Agent checks who is being paid.</p>
           </section>
         </div>
       </div>

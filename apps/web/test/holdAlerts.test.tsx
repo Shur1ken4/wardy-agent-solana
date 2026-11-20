@@ -7,7 +7,7 @@ import { type Dashboard, DashboardContext, type Hold } from "../src/lib/dashboar
 import { holdAlertWords, newHolds, notifyPermission } from "../src/lib/holdAlerts";
 
 const hold = (verdictId: string, payee = "wardy-agent-reporter.testnet"): Hold => ({
-  verdict: { verdictId, payee, amount: "0.005", asset: "nep141:wrap.near", reasons: ["You asked to approve payees you haven't paid before."] } as unknown as VerdictView,
+  verdict: { verdictId, payee, amount: "0.005", asset: "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV", reasons: ["You asked to approve payees you haven't paid before."] } as unknown as VerdictView,
   expiresAt: "2026-11-10T23:00:00.000Z",
 });
 

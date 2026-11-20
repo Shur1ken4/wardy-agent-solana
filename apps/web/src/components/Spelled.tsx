@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { PayeePart } from "../lib/format";
 
 const LETTER_MS = 38;
-const MAX_SHOWN = 32;
+const MAX_SHOWN = 44; // A whole Solana address.
 
 export function Spelled({ parts, spellKey }: { parts: PayeePart[]; spellKey: string }) {
   const reduceMotion = useReducedMotion();

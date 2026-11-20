@@ -10,6 +10,9 @@ import { openReview } from "../lib/holdAlerts";
 import { Link, withVerdict } from "../lib/router";
 import type { VerdictView } from "@wardy-agent/core";
 
+const PROGRAM_ID = "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ";
+const PROGRAM_URL = `https://explorer.solana.com/address/${PROGRAM_ID}?cluster=devnet`;
+
 const TRAFFIC_SECONDS = 15;
 
 /** The checkpoint, with the real data around it. Each new payment goes to the gate, and its name spells out below. */
@@ -32,8 +35,8 @@ export function StreamWithData() {
         }
         rightLabel={
           <>
-            <span className="eyebrow">On NEAR testnet</span>
-            {network?.anchor ? <a className="stream-value link" href={network.anchor.txUrl} target="_blank" rel="noreferrer">root {shortHash(network.anchor.root, 6)}</a> : <span className="stream-value">Nothing anchored yet</span>}
+            <span className="eyebrow">Enforced on Solana</span>
+            <a className="stream-value link" href={PROGRAM_URL} target="_blank" rel="noreferrer">vault {shortHash(PROGRAM_ID, 6)}</a>
           </>
         }
       />
@@ -160,10 +163,10 @@ export function Live() {
         <div className="hero-text">
           <div className="hero-top">
             {health?.mode === "offline" ? <DemoBadge /> : null}
-            {health?.mode === "testnet" ? <span className="badge badge-plain">NEAR testnet</span> : null}
+            {health?.mode === "devnet" ? <span className="badge badge-plain">Solana devnet</span> : null}
           </div>
           <h1 className="hero-title">Payment firewall for AI agents.</h1>
-          <p className="hero-lead">Every payment your agents make is checked first. They hold no keys, so only Wardy Agent can pay, after it checks who is being paid and why.</p>
+          <p className="hero-lead">Stablecoins have no chargebacks. Your agent's USDC sits in a Solana vault that pays only after Wardy Agent checks who is being paid, and why.</p>
           <div className="hero-actions">
             {demo ? (
               <button type="button" className="btn btn-primary" disabled={playing} onClick={() => void play()}>
@@ -174,7 +177,7 @@ export function Live() {
           </div>
           {demo ? (
             <p className="note hero-note">
-              {health?.hosted ? "Live checks on our real server, already tested with real payments on NEAR mainnet and testnet. Your own sandbox uses test funds, so you can throw any scam at it safely." : "Real checks on made-up payments. Nothing leaves this machine."}
+              Real checks on made-up payments. Nothing leaves this machine.
             </p>
           ) : null}
           {error ? <ErrorNote>{error}</ErrorNote> : null}

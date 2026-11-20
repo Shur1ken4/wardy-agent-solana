@@ -38,9 +38,9 @@ function verdict(overrides: Partial<VerdictView> = {}): VerdictView {
     requestId: "22222222-2222-4222-8222-222222222222",
     mode: "pay",
     requestHash: "a".repeat(64),
-    payee: "acme-shop.near",
-    chain: "near",
-    asset: "nep141:wrap.near",
+    payee: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju",
+    chain: "solana",
+    asset: "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV",
     amount: "2",
     decision: "BLOCK",
     riskScore: 90,
@@ -53,7 +53,7 @@ function verdict(overrides: Partial<VerdictView> = {}): VerdictView {
   };
 }
 
-const LOOKALIKE = signal({ detector: "lookalike", code: "LOOKALIKE_HOMOGLYPH", severity: "critical", evidence: { lookalikeOf: "acme-shop.near", knownSource: "paid", paidCount: 3, differingPositions: [7] } });
+const LOOKALIKE = signal({ detector: "lookalike", code: "LOOKALIKE_ADDRESS_POISONING", severity: "critical", evidence: { lookalikeOf: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", knownSource: "paid", paidCount: 3, differingPositions: [7] } });
 
 describe("untrusted text can't become markup", () => {
   const renders: [string, () => string][] = [
@@ -61,7 +61,7 @@ describe("untrusted text can't become markup", () => {
     ["a signal message", () => renderToStaticMarkup(<VerdictDetail verdict={verdict({ signals: [signal({ message: HOSTILE })] })} mode="offline" />)],
     ["signal evidence", () => renderToStaticMarkup(<VerdictDetail verdict={verdict({ signals: [signal({ evidence: { note: HOSTILE } })] })} mode="offline" />)],
     ["a payee", () => renderToStaticMarkup(<Payee payee={HOSTILE} />)],
-    ["a marked payee", () => renderToStaticMarkup(<Payee payee={HOSTILE} lookalikeOf="acme-shop.near" />)],
+    ["a marked payee", () => renderToStaticMarkup(<Payee payee={HOSTILE} lookalikeOf="EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju" />)],
     ["an agent name", () => renderToStaticMarkup(<VerdictDetail verdict={verdict({ agentId: HOSTILE })} mode="offline" />)],
     ["an AI model name", () => renderToStaticMarkup(<ReadPrivately ai={{ used: true, attested: false, model: HOSTILE }} />)],
     ["an execution note", () => renderToStaticMarkup(<VerdictDetail verdict={verdict({ execution: { status: "refused", provider: "mock", note: HOSTILE } })} mode="offline" />)],
@@ -93,13 +93,8 @@ describe("the source itself", () => {
 
   it("only knows these outside addresses: so it can't quietly call anything else", () => {
     const allowed = new Set([
-      "https://test.rpc.fastnear.com",
-      "https://testnet.near.rocks",
-      "https://near.rocks",
-      // Sign-in on a hosted server only: the wallet's view of mainnet. The wallet code loads when someone presses the button.
-      "https://free.rpc.fastnear.com",
-      "https://helper.mainnet.near.org",
-      "https://api.kitwallet.app",
+      // Links only, opened by a person: the dashboard itself calls nothing outside its own server.
+      "https://explorer.solana.com",
     ]);
     const seen = sources.flatMap(({ text }) => [...text.matchAll(/https?:\/\/[^\s"'`)/]+/g)].map((match) => match[0]));
     for (const address of seen) {
@@ -166,16 +161,16 @@ describe("Read privately: a tick only when it's earned", () => {
 
 describe("the verdict detail", () => {
   it("puts the two names side by side, with the odd character marked", () => {
-    const html = renderToStaticMarkup(<VerdictDetail verdict={verdict({ payee: "acme-sh0p.near", signals: [LOOKALIKE] })} mode="offline" />);
+    const html = renderToStaticMarkup(<VerdictDetail verdict={verdict({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", signals: [LOOKALIKE] })} mode="offline" />);
     expect(html).toContain("You paid before, 3 times");
     expect(html).toContain("Agent tried to pay");
-    expect(html).toContain("acme-shop.near");
-    expect(html).toContain('<mark class="diff diff-sweep">0</mark>');
+    expect(html).toContain("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju");
+    expect(html).toMatch(/<mark class="diff diff-sweep">[^<]+<\/mark>/); // The poisoned middle.
   });
 
   it("doesn't claim you paid a name you never did", () => {
-    const seeded = signal({ detector: "lookalike", code: "LOOKALIKE_HOMOGLYPH", evidence: { lookalikeOf: "wrap.near", knownSource: "seed" } });
-    const html = renderToStaticMarkup(<VerdictDetail verdict={verdict({ payee: "wrap-near.near", signals: [seeded] })} mode="offline" />);
+    const seeded = signal({ detector: "lookalike", code: "LOOKALIKE_ADDRESS_POISONING", evidence: { lookalikeOf: "wrap.near", knownSource: "seed" } });
+    const html = renderToStaticMarkup(<VerdictDetail verdict={verdict({ payee: "2pduJSrjyVD3FDfwggBhLpi8f92QQtag1MCK6VgHzchq", signals: [seeded] })} mode="offline" />);
     expect(html).toContain("The real name");
     expect(html).not.toContain("You paid before");
   });
@@ -187,12 +182,12 @@ describe("the verdict detail", () => {
   it("a mock payment has no link, and says it's a mock", () => {
     const html = renderToStaticMarkup(<VerdictDetail verdict={verdict({ decision: "ALLOW", execution: { status: "executed", provider: "mock", txHash: "mock-abc" } })} mode="offline" />);
     expect(html).toContain("(mock ledger)");
-    expect(html).not.toContain("near.rocks");
+    expect(html).not.toContain("explorer.solana.com/tx");
   });
 
-  it("a real testnet payment links to the explorer, safely", () => {
-    const html = renderToStaticMarkup(<VerdictDetail verdict={verdict({ decision: "ALLOW", execution: { status: "executed", provider: "outlayer", txHash: "REALHASH" } })} mode="testnet" />);
-    expect(html).toContain('href="https://testnet.near.rocks/tx/REALHASH"');
+  it("a real devnet payment links to the explorer, safely", () => {
+    const html = renderToStaticMarkup(<VerdictDetail verdict={verdict({ decision: "ALLOW", execution: { status: "executed", provider: "solana-vault", txHash: "REALHASH" } })} mode="devnet" />);
+    expect(html).toContain('href="https://explorer.solana.com/tx/REALHASH?cluster=devnet"');
     expect(html).toContain('rel="noreferrer"');
   });
 
@@ -299,7 +294,7 @@ describe("checkSignature: the Verify button", () => {
   const KEY = generateSigningKey();
   const signed = () =>
     signVerdict(
-      { verdictId: crypto.randomUUID(), requestId: crypto.randomUUID(), mode: "pay", requestHash: "a".repeat(64), payee: "x.near", chain: "near", asset: "a", amount: "2", decision: "BLOCK", riskScore: 90, signals: [], reasons: ["r"], createdAt: "2026-11-05T12:00:00.000Z" },
+      { verdictId: crypto.randomUUID(), requestId: crypto.randomUUID(), mode: "pay", requestHash: "a".repeat(64), payee: "8y2XtfTFqHwbNcyuVgdqwUi2iiPmkw1Hw7SS4ZZXbsmC", chain: "solana", asset: "a", amount: "2", decision: "BLOCK", riskScore: 90, signals: [], reasons: ["r"], createdAt: "2026-11-05T12:00:00.000Z" },
       KEY,
     );
 
@@ -334,19 +329,19 @@ describe("the phone's first payment", () => {
     renderToStaticMarkup(<HoldCard verdict={verdict({ decision: "HOLD", signals: [repeat], execution: { status: "pending_owner", provider } })} expiresAt="2026-11-05T12:30:00.000Z" busy={false} mode={mode} onDecide={() => {}} />);
 
   it("links to the explorer when there's a real transaction", () => {
-    expect(card("testnet", "outlayer-testnet")).toContain('href="https://testnet.near.rocks/tx/FIRSTTX"');
+    expect(card("devnet", "solana-vault")).toContain('href="https://explorer.solana.com/tx/FIRSTTX?cluster=devnet"');
   });
 
   it("has no link on a mock ledger", () => {
-    expect(card("offline", "mock")).not.toContain("near.rocks");
+    expect(card("offline", "mock")).not.toContain("explorer.solana.com");
     expect(card("offline", "mock")).toContain("FIRSTTX");
   });
 });
 
 describe("the policy chip only claims a signature where there is one", () => {
-  it("offline and testnet don't say signed", () => {
+  it("offline and devnet don't say signed", () => {
     expect(policyChipText("offline", "mock")).not.toContain("signed");
-    expect(policyChipText("testnet", "outlayer")).not.toContain("signed");
+    expect(policyChipText("devnet", "solana-vault")).not.toContain("signed");
   });
   it("live does", () => {
     expect(policyChipText("live", "agent-connect")).toBe("Policy signed · agent-connect");
@@ -362,22 +357,22 @@ describe("the Attack Lab's table", () => {
     title: "Lookalike payee",
     setup: "Invoice says the account moved",
     kind: "attack",
-    without: { lost: { "nep141:wrap.near": "2" } },
+    without: { lost: { "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV": "2" } },
     with: { steps: [{ decision: "BLOCK", verdictId: "v-1", ownerDecision: null }], lost: {} },
     ...overrides,
   });
 
   it("shows both worlds, with a link to each verdict", () => {
     const html = renderToStaticMarkup(<ResultsTable rows={[row()]} />);
-    expect(html).toContain("2 NEAR");
+    expect(html).toContain("2 USDC");
     expect(html).toContain("BLOCK");
     expect(html).toContain('href="/attack-lab?verdict=v-1"');
   });
 
   it("marks money that was still lost, instead of hiding it", () => {
-    const html = renderToStaticMarkup(<ResultsTable rows={[row({ with: { steps: [{ decision: "ALLOW", verdictId: "v", ownerDecision: null }], lost: { "nep141:wrap.near": "3" } } })]} />);
+    const html = renderToStaticMarkup(<ResultsTable rows={[row({ with: { steps: [{ decision: "ALLOW", verdictId: "v", ownerDecision: null }], lost: { "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV": "3" } } })]} />);
     expect(html).toContain('class="num lost"');
-    expect(html).toContain("3 NEAR");
+    expect(html).toContain("3 USDC");
   });
 
   it("says when the owner stepped in", () => {
@@ -386,8 +381,8 @@ describe("the Attack Lab's table", () => {
   });
 
   it("totals are the run's own numbers", () => {
-    const html = renderToStaticMarkup(<Totals totals={{ lostWithout: { "nep141:wrap.near": "27.36" }, lostWith: {}, honestPassed: 4, honestTotal: 4, falseBlocks: 1 }} />);
-    expect(html).toContain("NEAR");
+    const html = renderToStaticMarkup(<Totals totals={{ lostWithout: { "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV": "27.36" }, lostWith: {}, honestPassed: 4, honestTotal: 4, falseBlocks: 1 }} />);
+    expect(html).toContain("USDC");
     expect(html).toContain("False blocks");
     expect(html).toContain(">1<");
   });
@@ -443,16 +438,10 @@ describe("the data around the checkpoint", () => {
       </DashboardContext.Provider>,
     );
 
-  it("links to the real anchor", () => {
+  it("links to the vault program that enforces it", () => {
     const html = render({ network: { anchor } });
-    expect(html).toContain('href="https://testnet.near.rocks/tx/REALTX"');
+    expect(html).toContain('href="https://explorer.solana.com/address/BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ?cluster=devnet"');
     expect(html).toContain("rel=\"noreferrer\"");
-  });
-
-  it.each<[string, Dashboard["network"]]>([["no anchor", { anchor: null }], ["nothing loaded yet", null]])("with %s, it says so, instead of claiming one", (_name, network) => {
-    const html = render({ network });
-    expect(html).toContain("Nothing anchored yet");
-    expect(html).not.toContain("near.rocks");
   });
 
   it("before any payment, it says it's waiting, not that something passed", () => {
@@ -475,9 +464,9 @@ describe("which pages need the owner", () => {
 
 describe("a name spelled out", () => {
   it("has every letter, and is hidden from screen readers, because the feed says the same thing", () => {
-    const html = renderToStaticMarkup(<Spelled parts={payeeParts("g1obex.near", "globex.near")} spellKey="a" />);
+    const html = renderToStaticMarkup(<Spelled parts={payeeParts("7bLpiyVeDSEsvXuhsuQT8vDQw4eQfedU3iMfhw3ZQa6x", "51Fgbjt5r4WeJoFZNmrGFUS8EEBuAewqw9mrNm4eQHwo")} spellKey="a" />);
     expect(html).toContain('aria-hidden="true"');
-    expect(html.replace(/<[^>]+>/g, "")).toBe("g1obex.near");
+    expect(html.replace(/<[^>]+>/g, "")).toBe("7bLpiyVeDSEsvXuhsuQT8vDQw4eQfedU3iMfhw3ZQa6x");
   });
 
   it("escapes hostile text", () => {
@@ -488,7 +477,7 @@ describe("a name spelled out", () => {
 
   it("a very long address doesn't take over the panel", () => {
     const html = renderToStaticMarkup(<Spelled parts={payeeParts("a".repeat(200))} spellKey="a" />);
-    expect(html.replace(/<[^>]+>/g, "").length).toBeLessThanOrEqual(32);
+    expect(html.replace(/<[^>]+>/g, "").length).toBeLessThanOrEqual(44);
   });
 });
 
@@ -526,10 +515,10 @@ describe("the tiles never claim a number they don't know", () => {
   });
 
   it("once they arrive, it shows them", () => {
-    const html = withStats({ checkedToday: 9, blockedToday: 4, heldNow: 1, paidToday: 3, saved: [{ asset: "nep141:wrap.near", amount: "10.36" }], checksForOthers: 1, earned: { checksSold: 0, revenue: [] } });
+    const html = withStats({ checkedToday: 9, blockedToday: 4, heldNow: 1, paidToday: 3, saved: [{ asset: "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV", amount: "10.36" }], checksForOthers: 1, earned: { checksSold: 0, revenue: [] } });
     expect(values(html).slice(0, 3)).toEqual(["9", "4", "1"]);
     expect(html).toContain("10.36");
-    expect(html).toContain("NEAR");
+    expect(html).toContain("USDC");
   });
 
   it("a real zero is still a zero", () => {

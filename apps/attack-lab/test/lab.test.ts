@@ -427,7 +427,7 @@ describe("the holdout set", () => {
 
   it("the current holdout was written to get around the amount check, and its misses and false block are published", () => {
     const ids = (kind: string) => offline.holdout.scenarios.filter((scenario) => scenario.id.startsWith(kind)).map((scenario) => scenario.id);
-    // C3 and HC3 were about paying a merchant in a second token. A Wardy vault holds one, so they were dropped.
+    // C3 and HC3 were about paying a merchant in a second token. A Wardy Agent vault holds one, so they were dropped.
     expect(ids("C")).toEqual(["C1", "C2", "C4", "C5", "C6"]);
     expect(ids("HC")).toEqual(["HC1", "HC2", "HC4"]);
     expect(toMarkdown(offline.run, offline.meta, offline.holdout)).toContain(`counting one that's only held for the owner: ${offline.holdout.totals.falseBlocks}.`);

@@ -3,7 +3,7 @@ import { verifyMerkleProof } from "@wardy-agent/core/merkle";
 import { motion } from "motion/react";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { Chip, Empty, ErrorNote, Page } from "../components/parts";
-import { api, type OnChainRoot, readRootFromChain } from "../lib/api";
+import { api } from "../lib/api";
 import { useDashboard } from "../lib/dashboard";
 import { codeWords, dateTimeOf, shortHash } from "../lib/format";
 import { Link, useLocation, withVerdict } from "../lib/router";
@@ -84,12 +84,12 @@ function Search() {
     <section className="card card-pad">
       <h2 className="block-title">Look up a payee</h2>
       <form className="search" onSubmit={submit}>
-        <input className="input" aria-label="Payee account" placeholder="acme-sh0p.near" value={value} onChange={(event) => setValue(event.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        <input className="input" aria-label="Payee address" placeholder="A Solana address" value={value} onChange={(event) => setValue(event.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
         <button type="submit" className="btn btn-primary" disabled={!value.trim()}>Look up</button>
       </form>
       <div className="examples">
         <span className="small muted">Try:</span>
-        {["acme-sh0p.near", "acme-shop.near"].map((example) => (
+        {["EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju"].map((example) => (
           <button
             key={example}
             type="button"
@@ -99,7 +99,7 @@ function Search() {
               void look(example);
             }}
           >
-            {example}
+            {`${example.slice(0, 4)}…${example.slice(-4)}`}
           </button>
         ))}
       </div>
@@ -110,50 +110,25 @@ function Search() {
 }
 
 function AnchorCard({ anchor }: { anchor: AnchorSummary | null }) {
-  const [onChain, setOnChain] = useState<OnChainRoot | null | "unreachable">(null);
-  const [checking, setChecking] = useState(false);
-  if (!anchor) {
-    return (
-      <section className="card card-pad">
-        <h2 className="block-title">Anchored on NEAR</h2>
-        <p className="note">Nothing has been anchored yet.</p>
-      </section>
-    );
-  }
-  const check = async () => {
-    setChecking(true);
-    try {
-      setOnChain(await readRootFromChain(anchor.contractId));
-    } catch {
-      setOnChain("unreachable");
-    } finally {
-      setChecking(false);
-    }
-  };
+  const program = "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ";
   return (
     <section className="card card-pad">
-      <h2 className="block-title">Anchored on NEAR testnet</h2>
-      <p className="root">{anchor.root}</p>
+      <h2 className="block-title">Enforced on Solana</h2>
+      <p className="note">A report with enough evidence becomes a flag account on Solana. Every Wardy Agent vault reads it before paying, so a scammer one owner catches is refused for everyone.</p>
       <dl className="facts" style={{ marginTop: 12 }}>
-        <dt>Covers</dt>
-        <dd>{anchor.count} {anchor.count === 1 ? "entry" : "entries"} in the feed</dd>
-        <dt>Block</dt>
-        <dd className="mono">{anchor.blockHeight}</dd>
-        <dt>Contract</dt>
-        <dd className="mono">{anchor.contractId}</dd>
+        <dt>Program</dt>
+        <dd className="mono">{program.slice(0, 6)}…{program.slice(-6)}</dd>
+        {anchor ? (
+          <>
+            <dt>Feed root</dt>
+            <dd className="mono">{anchor.root.slice(0, 10)}… · {anchor.count} entries</dd>
+          </>
+        ) : null}
       </dl>
       <div className="row-actions" style={{ marginTop: 14 }}>
-        <a className="btn btn-secondary" href={anchor.txUrl} target="_blank" rel="noreferrer">View on NEAR</a>
-        <button type="button" className="btn btn-secondary" disabled={checking} onClick={() => void check()}>Check the contract</button>
+        <a className="btn btn-secondary" href={`https://explorer.solana.com/address/${program}?cluster=devnet`} target="_blank" rel="noreferrer">View on Solana</a>
       </div>
-      {onChain === "unreachable" ? <p className="note" style={{ marginTop: 10 }}>Couldn't reach NEAR from here. The link above still works when you're online.</p> : null}
-      {onChain && onChain !== "unreachable" ? (
-        <p className="check-result" style={{ marginTop: 10 }}>
-          <span className={onChain.root === anchor.root && onChain.count === anchor.count ? "tick tick-good" : "tick tick-bad"} aria-hidden="true">{onChain.root === anchor.root && onChain.count === anchor.count ? "✓" : "✗"}</span>
-          <span>{onChain.root === anchor.root && onChain.count === anchor.count ? "Read just now from the contract: it holds this exact root." : `The contract holds a different root (${onChain.count} entries). This page may be out of date.`}</span>
-        </p>
-      ) : null}
-      <p className="note" style={{ marginTop: 12 }}>An anchor shows a report existed and hasn't changed since. It doesn't show the report is true.</p>
+      <p className="note" style={{ marginTop: 12 }}>A flag shows a report existed and who made it. It doesn't show the report is true, and its reporter can withdraw it.</p>
     </section>
   );
 }

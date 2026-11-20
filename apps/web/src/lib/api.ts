@@ -128,7 +128,7 @@ export const api = {
   approvalLink: (id: string) => call<{ approvalUrl: string; expiresAt: string }>(`/v1/approvals/${encodeURIComponent(id)}/link`, { method: "POST" }),
   freeze: () => call<{ frozen: boolean }>("/v1/freeze", { method: "POST" }),
   unfreeze: () => call<{ frozen: boolean }>("/v1/unfreeze", { method: "POST" }),
-  lookup: (payee: string, chain = "near") => call<PayeeLookup>(`/v1/network/payee/${encodeURIComponent(chain)}/${encodeURIComponent(payee)}`),
+  lookup: (payee: string, chain = "solana") => call<PayeeLookup>(`/v1/network/payee/${encodeURIComponent(chain)}/${encodeURIComponent(payee)}`),
   networkFeed: (limit = 100) => call<{ reports: FeedEntry[]; anchor: AnchorSummary | null }>(`/v1/network/reports?limit=${limit}`),
   revokeReport: (id: string) => call<{ revoked: boolean }>(`/v1/network/reports/${encodeURIComponent(id)}/revoke`, { method: "POST" }),
   previewHold: (id: string, ownerToken: string, tenant?: string) =>
@@ -158,26 +158,3 @@ async function openStream(path: string, init: RequestInit, onEvent: (event: Serv
 export const liveFeed = (onEvent: (event: ServerEvent) => void, signal: AbortSignal, onOpen: () => void) => openStream("/v1/stream", { signal }, onEvent, onOpen);
 export const runAttackLab = (onEvent: (event: ServerEvent) => void, signal: AbortSignal) => openStream("/v1/lab/run", { method: "POST", signal }, onEvent);
 
-export interface OnChainRoot {
-  root: string;
-  count: number;
-  block_height: string;
-}
-
-/** Asks the contract itself, over a public RPC. Only runs when someone presses the button, because it leaves this machine. */
-export async function readRootFromChain(contractId: string): Promise<OnChainRoot | null> {
-  const response = await fetch("https://test.rpc.fastnear.com", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: "wardy-agent",
-      method: "query",
-      params: { request_type: "call_function", finality: "final", account_id: contractId, method_name: "get_latest_root", args_base64: btoa("{}") },
-    }),
-    signal: AbortSignal.timeout(15_000),
-  });
-  const body = (await response.json()) as { result?: { result?: number[] } };
-  const bytes = body.result?.result;
-  return bytes ? (JSON.parse(new TextDecoder().decode(new Uint8Array(bytes))) as OnChainRoot | null) : null;
-}
