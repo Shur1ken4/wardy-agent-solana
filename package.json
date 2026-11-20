@@ -36,7 +36,8 @@
     "program:build": "NO_DNA=1 anchor build && tsx scripts/codama.ts",
     "codama": "tsx scripts/codama.ts",
     "setup:devnet": "tsx scripts/setup-devnet.ts",
-    "loop:devnet": "tsx scripts/devnet-loop.ts"
+    "loop:devnet": "tsx scripts/devnet-loop.ts",
+    "x402:demo": "tsx scripts/x402-demo.ts"
   },
   "devDependencies": {
     "@codama/nodes-from-anchor": "1.5.6",

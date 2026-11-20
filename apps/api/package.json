@@ -11,6 +11,7 @@
     "@wardy-agent/core": "*",
     "@wardy-agent/providers": "*",
     "fastify": "5.12.7",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@wardy-agent/x402": "*"
   }
 }

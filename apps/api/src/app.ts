@@ -6,6 +6,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import { type NetworkSource, type PaymentService, RequestIdConflictError, ServiceError, type Verdict, type VerdictView } from "@wardy-agent/core";
+import { chooseRequirement, describeForCheck, paymentRequestFor, PaymentRequiredSchema, type X402Plans } from "@wardy-agent/x402";
+import { randomUUID } from "node:crypto";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from "fastify";
 import { z, ZodError } from "zod";
 import { LLMS_TXT } from "./llms.js";
@@ -96,6 +98,8 @@ export interface AppOptions {
   vault?: () => VaultFacts | undefined;
   /** Devnet: a phone wallet made its own vault with this server's guard; pay from it from now on. */
   adoptVault?: (owner: string) => Promise<VaultFacts>;
+  /** x402: offers an agent handed over, waiting to be paid. */
+  x402?: X402Plans;
 }
 
 export interface VaultFacts {
@@ -108,6 +112,11 @@ export interface VaultFacts {
 }
 
 const VerdictIdParams = z.object({ id: z.uuid() });
+const X402Body = z.strictObject({
+  paymentRequired: z.unknown(),
+  agentId: z.string().min(1).max(64).default("x402-agent"),
+  requestId: z.uuid().optional(),
+});
 const AdoptBody = z.strictObject({ owner: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, "must be a Solana address") });
 const LimitQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) });
 const PayeeParams = z.object({ chain: z.string().min(1).max(32), payee: z.string().min(1).max(128) });
@@ -235,6 +244,33 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const tenant = agentOf(request);
     payeeAllowed(tenant, request.body);
     return tenant.service.view(await tenant.service.pay(request.body));
+  });
+
+  // x402: the agent hands over the 402 it got. It's checked like any payment; only a paid one gets a PAYMENT-SIGNATURE.
+  app.post("/v1/x402/pay", { config: { rateLimit: perAgent } }, async (request) => {
+    const tenant = agentOf(request);
+    if (!options.x402) throw new ServiceError(409, "no_x402", "This server doesn't pay x402 offers.");
+    const body = X402Body.parse(request.body);
+    const parsed = PaymentRequiredSchema.safeParse(body.paymentRequired);
+    if (!parsed.success) throw new ServiceError(400, "invalid_x402", "That isn't an x402 v2 PaymentRequired.");
+    const requirement = chooseRequirement(parsed.data);
+    if (!requirement) throw new ServiceError(400, "no_supported_offer", "None of the offers is the exact scheme on Solana devnet.");
+    const requestId = body.requestId ?? randomUUID();
+    options.x402.add(requestId, { required: parsed.data, requirement });
+    const payment = paymentRequestFor(parsed.data, requirement, { requestId, agentId: body.agentId, ownerId: tenant.service.fleetOwnerId, createdAt: new Date().toISOString() }, { text: describeForCheck(parsed.data, requirement) });
+    payeeAllowed(tenant, payment);
+    const verdict = await tenant.service.pay(payment);
+    options.x402.link(verdict.verdictId, requestId);
+    return { ...tenant.service.view(verdict), paymentSignature: options.x402.get(requestId)?.paymentSignature ?? null };
+  });
+
+  app.get("/v1/x402/:id", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (request) => {
+    const tenant = credentialed(request);
+    if (!tenant) throw unauthorized();
+    const { id } = VerdictIdParams.parse(request.params);
+    const status = tenant.service.paymentStatus(id);
+    if (!status) throw new ServiceError(404, "not_found", "No such payment.");
+    return { ...status, paymentSignature: options.x402?.forVerdict(id)?.paymentSignature ?? null };
   });
 
   // The agent's way to learn the outcome of its own request, such as what the owner decided. It says nothing else.

@@ -1,0 +1,17 @@
+{
+  "name": "@wardy-agent/x402",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "dependencies": {
+    "@solana-program/token": "0.16.1",
+    "@solana/kit": "8.6.0",
+    "zod": "4.6.7",
+    "@wardy-agent/core": "*"
+  }
+}

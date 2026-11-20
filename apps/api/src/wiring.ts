@@ -51,6 +51,7 @@ import {
   VaultFreezer,
 } from "@wardy-agent/providers";
 
+import { X402Custody, X402Plans } from "@wardy-agent/x402";
 import type { Earnings, Reporting } from "./app.js";
 
 export type Mode = "offline" | "devnet";
@@ -73,6 +74,8 @@ export interface DevnetSetup {
   ownerKey: number[];
   guardKey: number[];
   vault: string;
+  /** Wardy Agent's x402 spender: receives one payment's worth from the vault, then signs the x402 payment. */
+  spenderKey?: number[];
 }
 
 export function readDevnetSetup(file = DEVNET_FILE): DevnetSetup | null {
@@ -99,6 +102,8 @@ export interface Wiring {
   vault?: { cluster: Cluster; program: string; owner: string; vault: string; mint: string; guard: string };
   /** Devnet: a phone wallet made its own vault with this server's guard. Check it on chain, then pay from it. */
   adoptVault?: (owner: string) => Promise<NonNullable<Wiring["vault"]>>;
+  /** x402 offers waiting to be paid, by request id. */
+  x402Plans: X402Plans;
 }
 
 type Env = Record<string, string | undefined>;
@@ -190,6 +195,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   const policy = overrides.policy ?? loadPolicy();
 
   let custody: CustodyProvider;
+  let spender: ConstructorParameters<typeof X402Custody>[2] = { address: "", signer: null, latestBlockhash: async () => ({ blockhash: "", lastValidBlockHeight: 0n }) };
   let chainData: AccountFactsSource;
   let analyzer: ContextAnalyzer | undefined;
   let signingKey: string;
@@ -228,6 +234,15 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     signingKey = env.WARDY_SIGNING_KEY || secrets.signingKey;
     agentToken = env.WARDY_AGENT_TOKEN || secrets.agentToken;
     ownerToken = env.WARDY_OWNER_TOKEN || secrets.ownerToken;
+    if (setup?.spenderKey) {
+      const spenderSigner = await signerFromJson(JSON.stringify(setup.spenderKey));
+      const rpcForBlockhash = connect(rpcUrl);
+      spender = {
+        address: spenderSigner.address,
+        signer: spenderSigner,
+        latestBlockhash: async () => (await rpcForBlockhash.rpc.getLatestBlockhash({ commitment: "confirmed" }).send()).value,
+      };
+    }
     if (setup) {
       fleetOwnerDefault = setup.owner;
       const guard = await signerFromJson(JSON.stringify(setup.guardKey));
@@ -241,7 +256,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
       const setupFile = env.WARDY_DEVNET_FILE || DEVNET_FILE;
       adoptVault = async (owner: string) => {
         const { vault } = await checkAdoptable(reader, owner, { guard: guard.address, mint: setup.mint });
-        (custody as SolanaVaultCustody).setOwner?.(owner);
+        (baseCustody as SolanaVaultCustody).setOwner?.(owner);
         publisher?.setVaultOwner(owner);
         freezer?.setOwner(owner, demoKey.address === owner ? demoKey : undefined);
         await topUp(reader, demoKey, setup.mint, vault, 10_000_000n).catch(() => null);
@@ -253,6 +268,10 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     }
     await assertBalanceIsSafe(custody, env.WARDY_I_UNDERSTAND_RISK === "1");
   }
+
+  const x402Plans = new X402Plans();
+  const baseCustody = custody;
+  custody = new X402Custody(baseCustody, x402Plans, spender);
 
   const reports = new ReportStore(join(dataDir, "network", "reports.jsonl"));
   const ledger = overrides.inMemory ? new Ledger(undefined, { maxVerdicts: overrides.inMemory.maxVerdicts }) : new Ledger(join(dataDir, "ledger.jsonl"));
@@ -341,5 +360,6 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     ...(freezer ? { chainFreeze: (frozen: boolean) => (freezer as VaultFreezer).set(frozen) } : {}),
     ...(vaultFacts ? { get vault() { return vaultFacts; } } : {}),
     ...(adoptVault ? { adoptVault } : {}),
+    x402Plans,
   };
 }

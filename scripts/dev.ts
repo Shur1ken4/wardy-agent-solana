@@ -64,6 +64,7 @@ try {
     ...(wiring.chainFreeze ? { chainFreeze: wiring.chainFreeze } : {}),
     ...(wiring.vault ? { vault: () => wiring.vault } : {}),
     ...(wiring.adoptVault ? { adoptVault: wiring.adoptVault } : {}),
+    x402: wiring.x402Plans,
     service,
     network: wiring.network,
     reporting: wiring.reporting,

@@ -62,7 +62,7 @@ describe("the README", () => {
   });
 
   it("every package the project uses directly is listed", () => {
-    const manifests = ["package.json", ...["packages", "apps"].flatMap((dir) => readdirSync(dir).map((name) => join(dir, name, "package.json")))];
+    const manifests = ["package.json", ...["packages", "apps"].flatMap((dir) => readdirSync(dir).map((name) => join(dir, name, "package.json")))].filter((path) => existsSync(path));
     const used = new Set<string>();
     for (const path of manifests) {
       const manifest = JSON.parse(readFileSync(path, "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
