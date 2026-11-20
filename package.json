@@ -1,8 +1,8 @@
 {
-  "name": "wardy-agent",
+  "name": "wardy-agent-solana",
   "version": "0.1.0",
   "private": true,
-  "description": "Payment firewall and shared scam-payee network for AI agents on NEAR",
+  "description": "Payment firewall for AI agents on Solana: a USDC vault that only pays with a Wardy Agent verdict",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -44,12 +44,21 @@
     "walkthrough": "tsx scripts/walkthrough.ts",
     "readme:results": "tsx scripts/readme-results.ts",
     "mcp:config": "tsx scripts/mcp-config.ts",
-    "market:work": "tsx scripts/market-work.ts"
+    "market:work": "tsx scripts/market-work.ts",
+    "program:build": "NO_DNA=1 anchor build && tsx scripts/codama.ts",
+    "codama": "tsx scripts/codama.ts"
   },
   "devDependencies": {
+    "@codama/nodes-from-anchor": "1.5.6",
+    "@codama/renderers-js": "2.8.0",
     "@scure/base": "2.4.0",
+    "@solana-program/system": "0.14.1",
+    "@solana-program/token": "0.16.1",
+    "@solana/kit": "8.6.0",
     "@types/node": "24.19.2",
     "axe-core": "4.14.0",
+    "codama": "1.11.0",
+    "litesvm": "1.6.2",
     "near-api-js": "7.4.0",
     "puppeteer-core": "25.16.0",
     "tsx": "4.23.15",
