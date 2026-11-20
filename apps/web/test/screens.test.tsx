@@ -113,8 +113,11 @@ describe("the source itself", () => {
     expect(readFileSync(new URL("../index.html", import.meta.url), "utf8")).toContain('name="referrer" content="no-referrer"');
   });
 
-  it("never says just 'Wardy': that's a different, older app", () => {
+  // "Wardy" alone is the shield mascot from Shurik's earlier Solana app, seeker-shield, reused on purpose on the phone.
+  // Everywhere else the product is Wardy Agent, so the two can't be confused.
+  it("says just 'Wardy' only for the phone's mascot", () => {
     for (const { path, text } of sources) {
+      if (/(WardyMascot|Phone)\.tsx$/.test(path)) continue;
       const lone = [...text.matchAll(/\bWardy\b(?! Agent| Network)/g)];
       expect(lone.length, path).toBe(0);
     }

@@ -485,3 +485,40 @@ details > summary:hover { color: var(--ink); }
 .example { max-width: 100%; white-space: normal; text-align: left; }
 .mono, .payee { overflow-wrap: anywhere; word-break: break-all; }
 .note, .note em, .note code, .page-lead { overflow-wrap: anywhere; }
+
+/* The phone app (/phone). One column, one thumb, as few words as possible. */
+.phone { min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; background: var(--ground); }
+.phone-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--head); }
+.phone-brand { font-weight: 700; letter-spacing: 0.01em; }
+.phone-mode { color: var(--muted); font-size: 13px; }
+.phone-hero { display: grid; justify-items: center; gap: 10px; padding: 20px 0 8px; text-align: center; }
+.phone-line { font-family: var(--head); font-size: 20px; line-height: 1.35; max-width: 22ch; margin: 0; overflow-wrap: anywhere; }
+.phone-list { display: grid; gap: 12px; }
+.phone-card { background: var(--surface-solid); border: 1px solid var(--hold-fg); border-radius: var(--radius-card); padding: 16px; display: grid; gap: 8px; }
+.phone-amount { font-family: var(--head); font-size: 28px; font-weight: 700; }
+.phone-payee { font-size: 13px; color: var(--muted); }
+.phone-why { margin: 0; font-size: 15px; line-height: 1.45; }
+.phone-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.phone-actions .btn { min-height: 52px; font-size: 16px; }
+.phone-bottom { margin-top: auto; display: grid; gap: 10px; }
+.phone-chain { text-align: center; font-size: 14px; }
+.phone-freeze { min-height: 64px; font-size: 18px; font-weight: 700; background: var(--block-bg); border-color: var(--block-bg); color: var(--block-fg); border-radius: 16px; }
+.phone-freeze:hover:not(:disabled) { filter: brightness(1.1); }
+.phone-unfreeze { background: var(--allow-bg); border-color: var(--allow-fg); color: var(--allow-fg); }
+.phone-error { text-align: center; }
+
+/* Wardy's motion, from seeker-shield. Gentle and purposeful, and off for reduced motion. */
+.wardy { overflow: visible; }
+.wardy .wardy-body, .wardy .wardy-eyes, .wardy .wardy-mouth, .wardy .wardy-z { transform-box: fill-box; transform-origin: center; }
+.wardy-happy .wardy-body { animation: wardy-bob 2.4s ease-in-out infinite; }
+.wardy-calm .wardy-eyes, .wardy-worried .wardy-eyes { animation: wardy-blink 4.5s infinite; }
+.wardy-alarmed .wardy-body { animation: wardy-shake 0.5s ease-in-out 3; }
+.wardy-eating .wardy-mouth { animation: wardy-chomp 0.35s ease-in-out infinite; }
+.wardy-eating .wardy-body { animation: wardy-bob 0.7s ease-in-out infinite; }
+.wardy-sleepy .wardy-z { animation: wardy-z 2.6s ease-in-out infinite; }
+@keyframes wardy-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes wardy-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes wardy-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes wardy-chomp { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.2); } }
+@keyframes wardy-z { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+@media (prefers-reduced-motion: reduce) { .wardy * { animation: none !important; } }

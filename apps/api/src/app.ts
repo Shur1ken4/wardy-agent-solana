@@ -90,6 +90,10 @@ export interface AppOptions {
   earnings?(): Earnings;
   reporting?: Reporting;
   demo?: DemoTools;
+  /** Devnet: also freeze or unfreeze the vault program on Solana. */
+  chainFreeze?: (frozen: boolean) => Promise<{ frozen: boolean; txHash?: string; url?: string; note?: string }>;
+  /** Devnet: which vault this server pays from. Public facts, shown on the phone. */
+  vault?: { cluster: string; program: string; owner: string; vault: string; mint: string };
 }
 
 const VerdictIdParams = z.object({ id: z.uuid() });
@@ -316,14 +320,22 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   app.post("/v1/approvals/:id/link", async (request) => ownerOf(request).service.renewApprovalLink(VerdictIdParams.parse(request.params).id));
 
+  // The server stops paying at once; on devnet the vault program is frozen too, so nothing could pay from it.
   app.post("/v1/freeze", async (request) => {
     ownerOf(request).service.freeze();
-    return { frozen: true };
+    const chain = options.chainFreeze ? await options.chainFreeze(true) : undefined;
+    return { frozen: true, ...(chain ? { chain } : {}) };
   });
 
   app.post("/v1/unfreeze", async (request) => {
     ownerOf(request).service.unfreeze();
-    return { frozen: false };
+    const chain = options.chainFreeze ? await options.chainFreeze(false) : undefined;
+    return { frozen: false, ...(chain ? { chain } : {}) };
+  });
+
+  app.get("/v1/vault", async (request) => {
+    ownerOf(request);
+    return { vault: options.vault ?? null };
   });
 
   app.get("/v1/policy", async (request) => {

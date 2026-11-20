@@ -61,6 +61,8 @@ try {
   const demo = demoTools(wiring, (request) => app.inject(request));
 
   const app = await buildApp({
+    ...(wiring.chainFreeze ? { chainFreeze: wiring.chainFreeze } : {}),
+    ...(wiring.vault ? { vault: wiring.vault } : {}),
     service,
     network: wiring.network,
     reporting: wiring.reporting,

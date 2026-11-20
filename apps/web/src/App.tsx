@@ -10,6 +10,7 @@ import { Agents } from "./screens/Agents";
 import { Approve } from "./screens/Approve";
 import { AttackLab } from "./screens/AttackLab";
 import { Live } from "./screens/Live";
+import { Phone } from "./screens/Phone";
 import { Network } from "./screens/Network";
 import { Policy } from "./screens/Policy";
 import { SignIn } from "./screens/SignIn";
@@ -80,6 +81,8 @@ export function App() {
   // The approval page has its own look, and needs nothing but the link it was opened with.
   const approving = /^\/approve\/([^/]+)$/.exec(path);
   if (approving) return <Approve verdictId={decodeURIComponent(approving[1] as string)} />;
+  // The owner's phone app: the mascot, the payments waiting, and Freeze. It's what the Seeker APK opens.
+  if (path === "/phone") return <Phone />;
   return (
     <DashboardProvider>
       <Console />

@@ -21,3 +21,4 @@ export { OFFLINE_ACCOUNTS, RECORDED_AI_FINDINGS, seedOfflineHistory } from "./fi
 export { EarningsLog, type EarningsSummary, type Sale } from "./market/earnings.js";
 export { type FlagResult, type OnChainFlag, readFlag, SolanaNetworkPublisher } from "./solana/network.js";
 export { NotSentError } from "./solana/client.js";
+export { type ChainFreezeResult, VaultFreezer } from "./solana/freeze.js";

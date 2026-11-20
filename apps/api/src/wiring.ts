@@ -45,6 +45,8 @@ import {
   SolanaChainData,
   SolanaNetworkPublisher,
   SolanaVaultCustody,
+  type ChainFreezeResult,
+  VaultFreezer,
 } from "@wardy-agent/providers";
 
 import type { Earnings, Reporting } from "./app.js";
@@ -89,6 +91,10 @@ export interface Wiring {
   /** Hires delivered on the Agent Market, each a real job. The Earnings page shows this and nothing made up. */
   earningsLog: EarningsLog;
   earnings(): Earnings;
+  /** Devnet: freeze or unfreeze the vault on Solana too. Absent offline, where there's no chain. */
+  chainFreeze?: (frozen: boolean) => Promise<ChainFreezeResult>;
+  /** Devnet: the public facts a phone needs to show the vault. */
+  vault?: { cluster: Cluster; program: string; owner: string; vault: string; mint: string };
 }
 
 type Env = Record<string, string | undefined>;
@@ -187,6 +193,8 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   let ownerToken: string;
   let fleetOwnerDefault = DEFAULT_OWNER;
   let publisher: SolanaNetworkPublisher | undefined;
+  let freezer: VaultFreezer | undefined;
+  let vaultFacts: Wiring["vault"];
   let flagFor: ((payee: string, chain: string) => ReturnType<typeof readFlag>) | undefined;
   const seedPayees: readonly string[] = SEED_PAYEES;
 
@@ -219,6 +227,8 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
       fleetOwnerDefault = setup.owner;
       const guard = await signerFromJson(JSON.stringify(setup.guardKey));
       publisher = overrides.publisher ?? new SolanaNetworkPublisher({ rpcUrl, cluster: "devnet", reporter: guard, vaultOwner: setup.owner });
+      freezer = new VaultFreezer({ rpcUrl, cluster: "devnet", owner: setup.owner, guard, ownerKey: await signerFromJson(JSON.stringify(setup.ownerKey)) });
+      vaultFacts = { cluster: "devnet", program: "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ", owner: setup.owner, vault: setup.vault, mint: setup.mint };
       const reader = connect(rpcUrl);
       flagFor = overrides.flagFor ?? ((payee, chain) => (chain === "solana" ? readFlag(reader, payee) : Promise.resolve(null)));
     }
@@ -296,5 +306,20 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   };
   // Sales are kept on disk even where the ledger isn't: a hire is real money, and a restart mustn't forget it.
   const earningsLog = new EarningsLog(join(dataDir, "market", "earnings.jsonl"));
-  return { mode, service, reports, network, reporting, custody, agentToken, ownerToken, webUrl, dataDir, earningsLog, earnings: () => earningsLog.summary() };
+  return {
+    mode,
+    service,
+    reports,
+    network,
+    reporting,
+    custody,
+    agentToken,
+    ownerToken,
+    webUrl,
+    dataDir,
+    earningsLog,
+    earnings: () => earningsLog.summary(),
+    ...(freezer ? { chainFreeze: (frozen: boolean) => (freezer as VaultFreezer).set(frozen) } : {}),
+    ...(vaultFacts ? { vault: vaultFacts } : {}),
+  };
 }
