@@ -8,8 +8,8 @@ const RESULTS = fileURLToPath(new URL("../apps/attack-lab/results/latest.json", 
 const START = "<!-- results:start -->";
 const END = "<!-- results:end -->";
 const ASSETS: Record<string, string> = {
-  "nep141:wrap.near": "NEAR",
-  "nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1": "USDC",
+  "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV": "USDC",
+  "spl:So11111111111111111111111111111111111111112": "wSOL",
 };
 
 interface Row {
