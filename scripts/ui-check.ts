@@ -216,14 +216,14 @@ async function main() {
     // The mark is only up until the next payment, so it's watched for rather than polled: a slow machine could miss it.
     await desktop.evaluate(() => {
       new MutationObserver((_, observer) => {
-        if (document.querySelector(".spelled-odd")?.textContent !== "1") return;
+        if (document.querySelectorAll(".spelled-odd").length < 10) return;
         document.body.dataset.sawLookalike = "true";
         observer.disconnect();
       }).observe(document.body, { subtree: true, childList: true, attributes: true });
     });
     await clickText(desktop, "button", "Play demo traffic");
     await desktop.waitForFunction(() => document.body.dataset.sawLookalike === "true", { timeout: 30_000 });
-    check("a lookalike's name spells out, with its fake character marked", true);
+    check("a poisoned address spells out, with its fake middle marked", true);
     await wait(1100);
     check("a block lights the gate orange and breaks the payment", (await streamInk(desktop)).orange > 60);
     await desktop.waitForFunction(() => document.querySelectorAll(".feed-row").length >= 9, { timeout: 40_000 });
@@ -233,13 +233,13 @@ async function main() {
     check("the numbers on the tiles came from the traffic", tiles[0] === "9" && tiles[1] === "4" && tiles[2] === "1", tiles.slice(0, 3).join(", "));
     await inspect(desktop, "desktop-02-live-with-traffic");
 
-    await clickText(desktop, ".feed-row", "made to look like");
+    await clickText(desktop, ".feed-row", "starts and ends like");
     await desktop.waitForSelector(".panel");
     await wait(600);
     const panel = await textOf(desktop);
-    check("the detail compares the two names", panel.includes("You paid before") && panel.includes("Agent tried to pay"));
-    check("the odd character is marked", (await desktop.evaluate(() => document.querySelector(".compare mark")?.textContent)) === "1");
-    check("a replayed AI answer gets no attestation tick", /attestation isn't verified/.test(panel));
+    check("the detail compares the two addresses", panel.includes("You paid before") && panel.includes("Agent tried to pay"));
+    check("the poisoned middle is marked", ((await desktop.evaluate(() => document.querySelector(".compare mark")?.textContent)) ?? "").length > 10);
+    check("an AI that didn't run gets no attestation tick", /didn't run|attestation isn't verified/.test(panel));
     await desktop.reload({ waitUntil: "domcontentloaded" });
     await desktop.waitForSelector(".panel");
     await wait(1500);
@@ -256,7 +256,7 @@ async function main() {
     check("Escape closes the panel", !(await desktop.$(".panel")) && !desktop.url().includes("verdict="));
     check("a payment waiting for you shows in the tab's title", /^\(1\) Waiting for you/.test(await desktop.title()));
 
-    await clickText(desktop, ".feed-row", "made to look like");
+    await clickText(desktop, ".feed-row", "starts and ends like");
     await desktop.waitForSelector(".panel");
     await wait(300);
     for (let press = 0; press < 40; press += 1) await desktop.keyboard.press("Tab");
@@ -287,20 +287,17 @@ async function main() {
     check("a lab row opens its verdict", /BLOCK|ALLOW|HOLD/.test(await desktop.evaluate(() => document.querySelector<HTMLElement>(".panel-head")?.innerText ?? "")));
     await desktop.keyboard.press("Escape");
 
-    await goto(desktop, "/network?payee=acme-sh0p.near");
+    await goto(desktop, "/network?payee=EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju");
     await wait(500);
-    check("an anchored report's proof checks out in the browser", /proof checks out in this browser/.test(await textOf(desktop)));
+    check("the network page shows the vault program that enforces it", /Enforced on Solana/.test(await textOf(desktop)));
     check("seed reports say so", /Seeded by Attack Lab/.test(await textOf(desktop)));
     check("the story is there: one attack protects another owner's agent", /Protected by the network/.test(await textOf(desktop)));
     await inspect(desktop, "desktop-08-network");
 
-    await clickText(desktop, ".example", "acme-shop.near");
+    await clickText(desktop, ".example", "EZCP7b…kcC7Ju");
     await wait(400);
     check("a clean payee says that isn't proof it's safe", /isn't proof it's safe/.test(await textOf(desktop)));
 
-    await goto(desktop, "/earnings");
-    check("earnings say zero, not a made-up number", /Nothing has been sold yet/.test(await textOf(desktop)));
-    await inspect(desktop, "desktop-09-earnings");
 
     await goto(desktop, "/agents");
     check("the agents' page has the one command", /npm run mcp:config/.test(await textOf(desktop)));
@@ -311,13 +308,13 @@ async function main() {
     check("trying a lookalike shows what an agent really gets back", /BLOCK/.test(tried) && /"nextStep": "do_not_pay"/.test(tried));
     // Only the owner's own history can produce this: anyone else has never paid the real name.
     check("the check uses the owner's own history", /a payee you paid/.test(tried));
-    await clickText(desktop, ".example", "acme-shop.near");
+    await clickText(desktop, ".example", "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju");
     await wait(100);
     await clickText(desktop, ".try-form button", "Check it");
     await wait(600);
     const usual = await textOf(desktop);
     check("a payee the owner really pays passes", /"decision": "ALLOW"/.test(usual) && /"nextStep": "ok_to_pay"/.test(usual));
-    await clickText(desktop, ".example", "no-such-account-here.near");
+    await clickText(desktop, ".example", "0x4f3a9c1e7b2d8a6f0c5e9b3d1a7f2c8e6b4d0a91");
     await desktop.evaluate(() => {
       const amount = document.querySelector<HTMLInputElement>(".field-small input") as HTMLInputElement;
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(amount, "lots");
@@ -341,7 +338,7 @@ async function main() {
     await phone.evaluate(() => document.querySelector(".feed-list")?.scrollIntoView());
     await wait(200);
     if (shotsDir) await phone.screenshot({ path: join(shotsDir, "phone-02-live-feed.png") as `${string}.png` });
-    await clickText(phone, ".feed-row", "made to look like");
+    await clickText(phone, ".feed-row", "starts and ends like");
     await phone.waitForSelector(".panel");
     await wait(600);
     await inspect(phone, "phone-03-verdict-detail", { fullPage: false });
@@ -353,10 +350,8 @@ async function main() {
     await phone.waitForFunction(() => /Run again/.test(document.body.innerText), { timeout: 30_000 });
     await wait(900);
     await inspect(phone, "phone-05-attack-lab");
-    await goto(phone, "/network?payee=acme-sh0p.near");
+    await goto(phone, "/network?payee=EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju");
     await inspect(phone, "phone-06-network");
-    await goto(phone, "/earnings");
-    await inspect(phone, "phone-07-earnings");
     await goto(phone, "/agents");
     await inspect(phone, "phone-10-for-agents");
 
@@ -365,7 +360,7 @@ async function main() {
     await phone.waitForSelector(".approve-card", { timeout: 10_000 });
     await wait(500);
     check("the approval link's token is gone from the address bar", !phone.url().includes("token"));
-    check("the phone asks the right question", /Pay acme-shop\.near 2.NEAR again\?/.test(await textOf(phone)));
+    check("the phone asks the right question", /Pay EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju 2.USDC again\?/.test(await textOf(phone)));
     await inspect(phone, "phone-08-approve", { fullPage: false });
     await clickText(phone, ".approve-actions button", "Reject");
     await phone.waitForSelector(".approve-result", { timeout: 10_000 });

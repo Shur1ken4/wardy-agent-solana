@@ -6,6 +6,7 @@
 //! - the payee isn't flagged in the Wardy Network (so a scam one owner caught is refused for everyone),
 //! - the same invoice hasn't been paid before (a receipt account per invoice makes a second payment fail),
 //! - and the vault isn't frozen.
+//!
 //! The owner can always freeze, withdraw, and pay a held payment themselves.
 
 use anchor_lang::prelude::*;
@@ -25,8 +26,16 @@ pub mod wardy_vault {
     use super::*;
 
     /// The owner opens a vault for one mint and names the Wardy Agent guard key.
-    pub fn init_vault(ctx: Context<InitVault>, guard: Pubkey, per_payment_cap: u64, daily_cap: u64) -> Result<()> {
-        require!(per_payment_cap > 0 && daily_cap >= per_payment_cap, WardyError::BadCaps);
+    pub fn init_vault(
+        ctx: Context<InitVault>,
+        guard: Pubkey,
+        per_payment_cap: u64,
+        daily_cap: u64,
+    ) -> Result<()> {
+        require!(
+            per_payment_cap > 0 && daily_cap >= per_payment_cap,
+            WardyError::BadCaps
+        );
         let vault = &mut ctx.accounts.vault;
         vault.owner = ctx.accounts.owner.key();
         vault.guard = guard;
@@ -42,8 +51,16 @@ pub mod wardy_vault {
     }
 
     /// The owner changes the guard key or the caps.
-    pub fn set_policy(ctx: Context<OwnerOnly>, guard: Pubkey, per_payment_cap: u64, daily_cap: u64) -> Result<()> {
-        require!(per_payment_cap > 0 && daily_cap >= per_payment_cap, WardyError::BadCaps);
+    pub fn set_policy(
+        ctx: Context<OwnerOnly>,
+        guard: Pubkey,
+        per_payment_cap: u64,
+        daily_cap: u64,
+    ) -> Result<()> {
+        require!(
+            per_payment_cap > 0 && daily_cap >= per_payment_cap,
+            WardyError::BadCaps
+        );
         let vault = &mut ctx.accounts.vault;
         vault.guard = guard;
         vault.per_payment_cap = per_payment_cap;
@@ -55,9 +72,15 @@ pub mod wardy_vault {
     pub fn freeze(ctx: Context<Freeze>) -> Result<()> {
         let vault = &mut ctx.accounts.vault;
         let who = ctx.accounts.signer.key();
-        require!(who == vault.owner || who == vault.guard, WardyError::NotOwnerOrGuard);
+        require!(
+            who == vault.owner || who == vault.guard,
+            WardyError::NotOwnerOrGuard
+        );
         vault.frozen = true;
-        emit!(VaultFrozen { vault: vault.key(), by: who });
+        emit!(VaultFrozen {
+            vault: vault.key(),
+            by: who
+        });
         Ok(())
     }
 
@@ -67,17 +90,28 @@ pub mod wardy_vault {
     }
 
     /// Wardy Agent pays after an ALLOW verdict. Every rule in the module comment applies.
-    pub fn pay(ctx: Context<Pay>, amount: u64, invoice_hash: [u8; 32], verdict_hash: [u8; 32]) -> Result<()> {
+    pub fn pay(
+        ctx: Context<Pay>,
+        amount: u64,
+        invoice_hash: [u8; 32],
+        verdict_hash: [u8; 32],
+    ) -> Result<()> {
         require!(amount > 0, WardyError::ZeroAmount);
         let vault = &mut ctx.accounts.vault;
         require!(!vault.frozen, WardyError::Frozen);
-        require!(amount <= vault.per_payment_cap, WardyError::OverPerPaymentCap);
+        require!(
+            amount <= vault.per_payment_cap,
+            WardyError::OverPerPaymentCap
+        );
         let day = today()?;
         if day != vault.day {
             vault.day = day;
             vault.spent_today = 0;
         }
-        let spent = vault.spent_today.checked_add(amount).ok_or(WardyError::Overflow)?;
+        let spent = vault
+            .spent_today
+            .checked_add(amount)
+            .ok_or(WardyError::Overflow)?;
         require!(spent <= vault.daily_cap, WardyError::OverDailyCap);
         require_not_flagged(&ctx.accounts.flag)?;
         vault.spent_today = spent;
@@ -97,7 +131,12 @@ pub mod wardy_vault {
     }
 
     /// The owner pays a held payment themselves: caps and the network don't apply, the duplicate rule still does.
-    pub fn owner_pay(ctx: Context<OwnerPay>, amount: u64, invoice_hash: [u8; 32], verdict_hash: [u8; 32]) -> Result<()> {
+    pub fn owner_pay(
+        ctx: Context<OwnerPay>,
+        amount: u64,
+        invoice_hash: [u8; 32],
+        verdict_hash: [u8; 32],
+    ) -> Result<()> {
         require!(amount > 0, WardyError::ZeroAmount);
         let vault = &mut ctx.accounts.vault;
         require!(!vault.frozen, WardyError::Frozen);
@@ -134,11 +173,23 @@ pub mod wardy_vault {
 
     /// Publish a payee to the Wardy Network. Needs two independent detector families, or the owner's confirmation,
     /// and the reporter must run a vault (as owner or guard). One flag per payee; the reporter can revoke it.
-    pub fn flag_payee(ctx: Context<FlagPayee>, payee: Pubkey, families: u8, owner_confirmed: bool, evidence_hash: [u8; 32]) -> Result<()> {
-        require!(families.count_ones() >= 2 || owner_confirmed, WardyError::NotEnoughEvidence);
+    pub fn flag_payee(
+        ctx: Context<FlagPayee>,
+        payee: Pubkey,
+        families: u8,
+        owner_confirmed: bool,
+        evidence_hash: [u8; 32],
+    ) -> Result<()> {
+        require!(
+            families.count_ones() >= 2 || owner_confirmed,
+            WardyError::NotEnoughEvidence
+        );
         let reporter = ctx.accounts.reporter.key();
         let vault = &ctx.accounts.reporter_vault;
-        require!(reporter == vault.owner || reporter == vault.guard, WardyError::NotOwnerOrGuard);
+        require!(
+            reporter == vault.owner || reporter == vault.guard,
+            WardyError::NotOwnerOrGuard
+        );
         let flag = &mut ctx.accounts.flag;
         flag.payee = payee;
         flag.reporter = reporter;
@@ -148,14 +199,22 @@ pub mod wardy_vault {
         flag.created_at = Clock::get()?.unix_timestamp;
         flag.revoked = false;
         flag.bump = ctx.bumps.flag;
-        emit!(PayeeFlagged { payee, reporter, families, evidence_hash });
+        emit!(PayeeFlagged {
+            payee,
+            reporter,
+            families,
+            evidence_hash
+        });
         Ok(())
     }
 
     pub fn revoke_flag(ctx: Context<RevokeFlag>) -> Result<()> {
         let flag = &mut ctx.accounts.flag;
         flag.revoked = true;
-        emit!(FlagRevoked { payee: flag.payee, reporter: flag.reporter });
+        emit!(FlagRevoked {
+            payee: flag.payee,
+            reporter: flag.reporter
+        });
         Ok(())
     }
 
@@ -222,8 +281,23 @@ fn settle<'info>(
     let owner = vault.owner;
     let bump = vault.bump;
     let seeds: &[&[u8]] = &[VAULT_SEED, owner.as_ref(), &[bump]];
-    transfer_from_vault(vault_token, payee_token, mint, &vault.to_account_info(), token_program, seeds, amount)?;
-    emit!(Paid { vault: vault.key(), payee: payee_token.owner, amount, invoice_hash, verdict_hash, by_owner });
+    transfer_from_vault(
+        vault_token,
+        payee_token,
+        mint,
+        &vault.to_account_info(),
+        token_program,
+        seeds,
+        amount,
+    )?;
+    emit!(Paid {
+        vault: vault.key(),
+        payee: payee_token.owner,
+        amount,
+        invoice_hash,
+        verdict_hash,
+        by_owner
+    });
     Ok(())
 }
 

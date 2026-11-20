@@ -385,7 +385,7 @@ details > summary:hover { color: var(--ink); }
 }
 
 @media (max-width: 480px) {
-  /* Sign in with NEAR and Freeze need about 250px, so the name gives way; the logo stays. */
+  /* Sign-out and Freeze need about 250px, so the name gives way; the logo stays. */
   .header:has(.sign-in-near) .brand-name { display: none; }
 }
 
@@ -478,3 +478,10 @@ details > summary:hover { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* A Solana address is 44 characters with no spaces: let it break anywhere rather than push the page sideways. */
+.example, .example .mono, .try-answer, .try-answer pre, .copy-line code, .lookup-result .mono, .facts dd.mono { overflow-wrap: anywhere; word-break: break-all; min-width: 0; }
+.examples { flex-wrap: wrap; }
+.example { max-width: 100%; white-space: normal; text-align: left; }
+.mono, .payee { overflow-wrap: anywhere; word-break: break-all; }
+.note, .note em, .note code, .page-lead { overflow-wrap: anywhere; }

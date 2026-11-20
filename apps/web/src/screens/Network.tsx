@@ -99,7 +99,7 @@ function Search() {
               void look(example);
             }}
           >
-            {`${example.slice(0, 4)}…${example.slice(-4)}`}
+            {`${example.slice(0, 6)}…${example.slice(-6)}`}
           </button>
         ))}
       </div>

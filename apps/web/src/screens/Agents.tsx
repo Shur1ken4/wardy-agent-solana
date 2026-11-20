@@ -64,7 +64,7 @@ function TryCheck() {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const request = { requestId: crypto.randomUUID(), agentId: "try-it", ownerId: policy?.ownerId ?? "visitor", payee: payee.trim(), chain: "near", asset: "wNEAR", amount: amount.trim(), purpose: "Trying a check", createdAt: new Date().toISOString() };
+    const request = { requestId: crypto.randomUUID(), agentId: "try-it", ownerId: policy?.ownerId ?? "visitor", payee: payee.trim(), chain: "solana", asset: "USDC", amount: amount.trim(), purpose: "Trying a check", createdAt: new Date().toISOString() };
     try {
       setAnswer(await api.check(request));
       setAsked(request);
@@ -87,7 +87,7 @@ function TryCheck() {
           <input className="input" value={payee} onChange={(event) => setPayee(event.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
         </label>
         <label className="field field-small">
-          <span className="eyebrow">Amount, wNEAR</span>
+          <span className="eyebrow">Amount, USDC</span>
           <input className="input" value={amount} inputMode="decimal" onChange={(event) => setAmount(event.target.value)} />
         </label>
         <button type="submit" className="btn btn-primary" disabled={busy || !payee.trim() || !amount.trim()}>Check it</button>

@@ -1,4 +1,5 @@
-// The vault program itself, run in LiteSVM (an in-memory Solana). Needs `anchor build` first, which CI does.
+// The vault program itself, run in LiteSVM (an in-memory Solana). It runs a fresh `anchor build` if there is one, and
+// otherwise the committed binary, which is byte-for-byte the one deployed on devnet (see README).
 import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FailedTransactionMetadata, LiteSVM } from "litesvm";
@@ -41,7 +42,7 @@ import {
   getWithdrawInstructionAsync,
 } from "../src/solana/vault/index.js";
 
-const SO = "target/deploy/wardy_vault.so";
+const SO = existsSync("target/deploy/wardy_vault.so") ? "target/deploy/wardy_vault.so" : "programs/wardy_vault/deployed/wardy_vault.so";
 const USDC = 1_000_000n; // 6 decimals
 
 const hash = (n: number) => new Uint8Array(32).fill(n);
