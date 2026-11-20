@@ -178,7 +178,8 @@ exploit battery, SkillGuard's phone approvals.
 ## Libraries and AI-written code
 
 Built with Claude Code: most code, tests and docs were written by Claude, directed and reviewed by the founder.
-Libraries: anchor-lang, anchor-spl, @solana/kit, @solana/program-client-core, @solana-program/token,
+Libraries: anchor-lang, anchor-spl, @solana/kit, @solana-mobile/wallet-standard-mobile, @wallet-standard/app,
+@solana/wallet-standard-features, @solana/program-client-core, @solana-program/token,
 @solana-program/system, litesvm, codama, @noble/ed25519, @noble/hashes, zod, fastify, @fastify/cors,
 @fastify/rate-limit, @modelcontextprotocol/sdk, react, react-dom, motion, viem, @phala/dcap-qvl, vite, vitest, tsx, typescript.
 

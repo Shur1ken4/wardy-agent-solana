@@ -95,6 +95,8 @@ describe("the source itself", () => {
     const allowed = new Set([
       // Links only, opened by a person: the dashboard itself calls nothing outside its own server.
       "https://explorer.solana.com",
+      // The phone only, after the owner taps Connect: their wallet's transaction needs a recent blockhash from devnet.
+      "https://api.devnet.solana.com",
     ]);
     const seen = sources.flatMap(({ text }) => [...text.matchAll(/https?:\/\/[^\s"'`)/]+/g)].map((match) => match[0]));
     for (const address of seen) {
