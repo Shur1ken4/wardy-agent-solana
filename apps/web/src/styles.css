@@ -507,7 +507,7 @@ details > summary:hover { color: var(--ink); }
 .phone-unfreeze { background: var(--allow-bg); border-color: var(--allow-fg); color: var(--allow-fg); }
 .phone-error { text-align: center; }
 
-/* Wardy's motion, from seeker-shield. Gentle and purposeful, and off for reduced motion. */
+/* The mascot's motion, from seeker-shield. Gentle and purposeful, and off for reduced motion. */
 .wardy { overflow: visible; }
 .wardy .wardy-body, .wardy .wardy-eyes, .wardy .wardy-mouth, .wardy .wardy-z { transform-box: fill-box; transform-origin: center; }
 .wardy-happy .wardy-body { animation: wardy-bob 2.4s ease-in-out infinite; }
