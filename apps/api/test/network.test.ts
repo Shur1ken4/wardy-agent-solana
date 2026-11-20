@@ -248,7 +248,7 @@ describe("lookups can't be poisoned", () => {
 
   it("seed reports don't count outside offline mode", async () => {
     const custody = { name: "fake", transfer: async () => ({ status: "failed" as const, provider: "fake" }) };
-    const { wiring, lookup } = await harness({ custody }, { WARDY_MODE: "devnet" });
+    const { wiring, lookup } = await harness({ custody }, { WARDY_MODE: "devnet", WARDY_DEVNET_FILE: "/nonexistent/wardy/setup.json" });
     // Signed by this very instance's key, so the seed label is the only thing keeping it out.
     const key = (JSON.parse(readFileSync(join(wiring.dataDir, "secrets.json"), "utf8")) as { signingKey: string }).signingKey;
     wiring.reports.add(await reportSignedBy("real-testnet-report.testnet", key));

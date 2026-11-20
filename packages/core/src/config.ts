@@ -95,6 +95,8 @@ export const SIGNALS = {
   // Wardy Network
   NETWORK_REPORTED_SCAM: { detector: "network", severity: "critical", points: 80 },
   NETWORK_REPORTED_LOOKALIKE_OF_YOUR_PAYEE: { detector: "network", severity: "critical", points: 10 },
+  // A flag in the vault program itself. The vault would refuse to pay anyway; this says so before trying.
+  NETWORK_FLAGGED_ON_CHAIN: { detector: "network", severity: "critical", points: 80, forces: "block" },
 
   // Owner policy. The forced ones decide on their own, so their points only rank them among the reasons.
   POLICY_OVER_PER_PAYMENT_LIMIT: { detector: "policy", severity: "critical", points: 50, forces: "block" },

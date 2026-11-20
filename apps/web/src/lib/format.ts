@@ -98,6 +98,7 @@ const CODE_WORDS: Readonly<Record<string, string>> = {
   CONTEXT_URGENCY: "Pressure to hurry",
   VELOCITY_NEW_PAYEE: "Split into small payments",
   NETWORK_REPORTED_SCAM: "Already reported",
+  NETWORK_FLAGGED_ON_CHAIN: "Flagged on Solana",
   NETWORK_REPORTED_LOOKALIKE_OF_YOUR_PAYEE: "Imitates your payee",
 };
 

@@ -2,18 +2,22 @@
 // nothing hides what a transaction does.
 import {
   appendTransactionMessageInstructions,
+  createDefaultRpcTransport,
   createKeyPairSignerFromBytes,
-  createSolanaRpc,
+  createSolanaRpcFromTransport,
   createSolanaRpcSubscriptions,
   createTransactionMessage,
   getSignatureFromTransaction,
   type Instruction,
+  isSolanaError,
   type KeyPairSigner,
   pipe,
   sendAndConfirmTransactionFactory,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners,
+  SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
+  SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
 } from "@solana/kit";
 
 export type Cluster = "devnet" | "mainnet" | "localnet";
@@ -36,27 +40,71 @@ export function wsUrlFor(rpcUrl: string): string {
   return rpcUrl.replace(/^http/, "ws");
 }
 
+/** Didn't reach the network: nothing was sent, so it's safe to call this a failure. */
+export class NotSentError extends Error {
+  constructor(
+    message: string,
+    readonly reason: string,
+  ) {
+    super(message);
+    this.name = "NotSentError";
+  }
+}
+
+const isRateLimited = (error: unknown) =>
+  isSolanaError(error, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR) && (error.context as { statusCode?: number }).statusCode === 429;
+
+/** Public RPCs rate-limit. Reads and sends are retried a few times on 429, with a growing pause. */
+function retryingTransport(url: string, attempts = 5) {
+  const transport = createDefaultRpcTransport({ url });
+  return (async (request: Parameters<typeof transport>[0]) => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await transport(request);
+      } catch (error) {
+        if (!isRateLimited(error) || attempt >= attempts) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
+      }
+    }
+  }) as typeof transport;
+}
+
 export interface SolanaConnection {
-  rpc: ReturnType<typeof createSolanaRpc>;
+  rpc: ReturnType<typeof createSolanaRpcFromTransport>;
+  /** Returns the signature. Throws NotSentError when nothing could have landed; any other error may have. */
   send(payer: KeyPairSigner, instructions: Instruction[]): Promise<string>;
 }
 
 export function connect(rpcUrl: string, wsUrl = wsUrlFor(rpcUrl)): SolanaConnection {
-  const rpc = createSolanaRpc(rpcUrl);
+  const rpc = createSolanaRpcFromTransport(retryingTransport(rpcUrl));
   const rpcSubscriptions = createSolanaRpcSubscriptions(wsUrl);
-  const sendAndConfirm = sendAndConfirmTransactionFactory({ rpc, rpcSubscriptions });
+  const sendAndConfirm = sendAndConfirmTransactionFactory({ rpc, rpcSubscriptions } as Parameters<typeof sendAndConfirmTransactionFactory>[0]);
   return {
     rpc,
     async send(payer, instructions) {
-      const { value: blockhash } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
-      const signed = await pipe(
-        createTransactionMessage({ version: 0 }),
-        (message) => setTransactionMessageFeePayerSigner(payer, message),
-        (message) => setTransactionMessageLifetimeUsingBlockhash(blockhash, message),
-        (message) => appendTransactionMessageInstructions(instructions, message),
-        (message) => signTransactionMessageWithSigners(message),
-      );
-      await sendAndConfirm(signed as Parameters<typeof sendAndConfirm>[0], { commitment: "confirmed" });
+      let signed;
+      try {
+        const { value: blockhash } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
+        signed = await pipe(
+          createTransactionMessage({ version: 0 }),
+          (message) => setTransactionMessageFeePayerSigner(payer, message),
+          (message) => setTransactionMessageLifetimeUsingBlockhash(blockhash, message),
+          (message) => appendTransactionMessageInstructions(instructions, message),
+          (message) => signTransactionMessageWithSigners(message),
+        );
+      } catch (error) {
+        throw new NotSentError(`Couldn't prepare the transaction: ${(error as Error).message}`, "not_prepared");
+      }
+      try {
+        await sendAndConfirm(signed as Parameters<typeof sendAndConfirm>[0], { commitment: "confirmed" });
+      } catch (error) {
+        // The RPC simulated it first and it failed: it was never broadcast. Keep the logs for the error name.
+        if (isSolanaError(error, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE)) {
+          throw Object.assign(new NotSentError("The transaction failed its simulation, so it was never sent.", "preflight_failed"), { cause: error });
+        }
+        if (isRateLimited(error)) throw new NotSentError("The RPC refused the request (rate limit).", "rpc_busy");
+        throw error;
+      }
       return getSignatureFromTransaction(signed);
     },
   };

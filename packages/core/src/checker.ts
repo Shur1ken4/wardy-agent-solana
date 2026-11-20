@@ -10,6 +10,7 @@ import { lookalikeSignals } from "./detectors/lookalike.js";
 import { newAccountSignals } from "./detectors/newAccount.js";
 import { tokenSignals } from "./detectors/token.js";
 import { unusualAmountSignals } from "./detectors/unusualAmount.js";
+import { makeSignal } from "./config.js";
 import { hashRequest } from "./hash.js";
 import type { Ledger } from "./ledger.js";
 import { networkSignals, type ReportRules } from "./network/lookup.js";
@@ -39,6 +40,11 @@ export interface CheckerDeps {
   /** Without one, only the deterministic checks read the text, and the verdict says so. */
   analyzer?: ContextAnalyzer;
   reportsFor(payee: string, chain: string): NetworkReport[] | Promise<NetworkReport[]>;
+  /**
+   * The payee's flag in the Wardy Network on Solana, from any Wardy Agent. Every vault refuses a flagged payee, so a
+   * live flag means the payment can't be made. Null for no flag, or when the chain can't be read.
+   */
+  flagFor?(payee: string, chain: string): Promise<{ reporter: string; families: number; ownerConfirmed: boolean; revoked: boolean } | null>;
   reportRules: ReportRules;
   signingKey: string;
   now?: () => Date;
@@ -68,6 +74,15 @@ async function analyzeSafely(analyzer: ContextAnalyzer | undefined, request: Pay
   }
 }
 
+async function flagSafely(deps: CheckerDeps, payee: string, chain: string) {
+  if (!deps.flagFor) return null;
+  try {
+    return await deps.flagFor(payee, chain);
+  } catch {
+    return null;
+  }
+}
+
 async function factsSafely(source: AccountFactsSource, payee: string): Promise<AccountFacts | null> {
   try {
     return await source.getAccountFacts(payee);
@@ -84,6 +99,7 @@ export async function evaluatePayment(request: PaymentRequest, deps: CheckerDeps
   const analysis = hasContextText(request) ? await analyzeSafely(deps.analyzer, request) : null;
   const facts = request.chain === "near" || request.chain === "solana" ? await factsSafely(deps.chainData, request.payee) : null;
   const reports = await deps.reportsFor(request.payee, request.chain);
+  const flag = await flagSafely(deps, request.payee, request.chain);
 
   const lookalike = lookalikeSignals(request, known, deps.seedPayees);
   const payeeIsKnown = lookalike.some((signal) => signal.code === "KNOWN_PAYEE");
@@ -100,6 +116,15 @@ export async function evaluatePayment(request: PaymentRequest, deps: CheckerDeps
     // Only with an agent's credential. Anyone can send a check, and trying amounts one by one would reveal what you pay.
     ...(mode === "pay" ? unusualAmountSignals(request, snapshot, now) : []),
     ...(await networkSignals(request, reports, known, deps.reportRules)),
+    ...(flag && !flag.revoked
+      ? [
+          makeSignal("NETWORK_FLAGGED_ON_CHAIN", "Another Wardy Agent flagged this payee on Solana, so every vault refuses to pay it.", {
+            reporter: flag.reporter,
+            families: flag.families,
+            ownerConfirmed: flag.ownerConfirmed,
+          }),
+        ]
+      : []),
     ...(policy ? policySignals(request, policy, snapshot, now, payeeIsKnown) : []),
   ];
 

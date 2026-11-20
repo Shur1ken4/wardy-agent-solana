@@ -1,7 +1,7 @@
 // Picks the real or mock service behind each interface, from WARDY_MODE. Offline needs nothing and touches no
 // network. Live refuses to start on anything unsafe, and says which setting is wrong without ever printing one.
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -30,6 +30,7 @@ import {
 } from "@wardy-agent/core";
 import {
   type Cluster,
+  connect,
   DEFAULT_RPC,
   EarningsLog,
   MockChainData,
@@ -37,10 +38,12 @@ import {
   MockCustody,
   NearAiContextAnalyzer,
   OFFLINE_ACCOUNTS,
+  readFlag,
   RECORDED_AI_FINDINGS,
   seedOfflineHistory,
   signerFromJson,
   SolanaChainData,
+  SolanaNetworkPublisher,
   SolanaVaultCustody,
 } from "@wardy-agent/providers";
 
@@ -163,6 +166,9 @@ export interface WireOverrides {
    * grow. Reports still go to disk.
    */
   inMemory?: { maxVerdicts: number };
+  /** Publishes reports as flags on Solana. Devnet only, and only with a vault set up. */
+  publisher?: SolanaNetworkPublisher;
+  flagFor?: (payee: string, chain: string) => ReturnType<typeof readFlag>;
 }
 
 export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wiring> {
@@ -180,6 +186,8 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   let agentToken: string;
   let ownerToken: string;
   let fleetOwnerDefault = DEFAULT_OWNER;
+  let publisher: SolanaNetworkPublisher | undefined;
+  let flagFor: ((payee: string, chain: string) => ReturnType<typeof readFlag>) | undefined;
   const seedPayees: readonly string[] = SEED_PAYEES;
 
   if (mode === "offline") {
@@ -207,7 +215,13 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     signingKey = env.WARDY_SIGNING_KEY || secrets.signingKey;
     agentToken = env.WARDY_AGENT_TOKEN || secrets.agentToken;
     ownerToken = env.WARDY_OWNER_TOKEN || secrets.ownerToken;
-    if (setup) fleetOwnerDefault = setup.owner;
+    if (setup) {
+      fleetOwnerDefault = setup.owner;
+      const guard = await signerFromJson(JSON.stringify(setup.guardKey));
+      publisher = overrides.publisher ?? new SolanaNetworkPublisher({ rpcUrl, cluster: "devnet", reporter: guard, vaultOwner: setup.owner });
+      const reader = connect(rpcUrl);
+      flagFor = overrides.flagFor ?? ((payee, chain) => (chain === "solana" ? readFlag(reader, payee) : Promise.resolve(null)));
+    }
     await assertBalanceIsSafe(custody, env.WARDY_I_UNDERSTAND_RISK === "1");
   }
 
@@ -229,6 +243,16 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   const network = new NetworkQuery(reports, reportRules, () => readAnchorRecord(anchorFile));
 
   const webUrl = env.WARDY_WEB_URL || "http://localhost:5173";
+  const flagLog = join(dataDir, "network", "onchain.jsonl");
+  /** In the background, so a BLOCK answers at once. The signed report stands whether or not the flag lands. */
+  const flagOnChain = (reportId: string) => {
+    const report = reports.all().find((candidate) => candidate.reportId === reportId);
+    if (!publisher || !report) return;
+    void publisher.flag(report).then((result) => {
+      mkdirSync(join(dataDir, "network"), { recursive: true });
+      appendFileSync(flagLog, `${JSON.stringify({ reportId, payee: report.payee, at: new Date().toISOString(), ...result })}\n`);
+    });
+  };
   const service = new PaymentService({
     ledger,
     audit,
@@ -236,9 +260,14 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     chainData,
     ...(analyzer ? { analyzer } : {}),
     reportsFor: (payee, chain) => reports.reportsFor(payee, chain),
+    ...(flagFor ? { flagFor } : {}),
     reportRules,
-    onBlocked: async (verdict) =>
-      overrides.mayReport && !overrides.mayReport(verdict.payee) ? undefined : publishIfWarranted(reports, verdict, { signingKey, createdAt: new Date().toISOString() }),
+    onBlocked: async (verdict) => {
+      if (overrides.mayReport && !overrides.mayReport(verdict.payee)) return undefined;
+      const reportId = await publishIfWarranted(reports, verdict, { signingKey, createdAt: new Date().toISOString() });
+      if (reportId) flagOnChain(reportId);
+      return reportId;
+    },
     signingKey,
     custody,
     fleetOwnerId,
@@ -260,6 +289,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
       const report = await createNetworkReport(verdict, { signingKey, createdAt: new Date().toISOString(), ownerConfirmed: true });
       reports.add(report);
       service.markReported(verdict.verdictId, report.reportId);
+      flagOnChain(report.reportId);
       return report.reportId;
     },
     revoke: (reportId) => reports.revoke(reportId, new Date().toISOString(), signingKey),

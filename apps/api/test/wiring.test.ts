@@ -122,39 +122,42 @@ describe("mode selection", () => {
   });
 });
 
+/** A devnet setup file that doesn't exist, so these tests never touch a real one on this machine. */
+const NO_SETUP = "/nonexistent/wardy/setup.json";
+
 describe("devnet mode", () => {
   it("won't start without a devnet vault, and says how to make one", async () => {
-    await expect(wire({ WARDY_MODE: "devnet", WARDY_DEVNET_FILE: join(tempDir(), "none.json") }, { dataDir: tempDir() })).rejects.toThrow(/npm run setup:devnet/);
+    await expect(wire({ WARDY_MODE: "devnet", WARDY_DEVNET_FILE: NO_SETUP }, { dataDir: tempDir() })).rejects.toThrow(/npm run setup:devnet/);
   });
 
   it("creates its throw-away secrets once, privately, and keeps them", async () => {
     const dir = tempDir();
-    const first = await wire({ WARDY_MODE: "devnet" }, { dataDir: dir, custody });
-    const second = await wire({ WARDY_MODE: "devnet" }, { dataDir: dir, custody });
+    const first = await wire({ WARDY_MODE: "devnet", WARDY_DEVNET_FILE: NO_SETUP }, { dataDir: dir, custody });
+    const second = await wire({ WARDY_MODE: "devnet", WARDY_DEVNET_FILE: NO_SETUP }, { dataDir: dir, custody });
     expect(second.agentToken).toBe(first.agentToken);
     expect(first.agentToken).not.toBe(OFFLINE_AGENT_TOKEN);
     expect(JSON.parse(readFileSync(join(dir, "secrets.json"), "utf8")).ownerToken).toBe(first.ownerToken);
   });
 
   it("prefers credentials from the environment", async () => {
-    const wiring = await wire({ WARDY_MODE: "devnet", WARDY_AGENT_TOKEN: "mine" }, { dataDir: tempDir(), custody });
+    const wiring = await wire({ WARDY_MODE: "devnet", WARDY_DEVNET_FILE: NO_SETUP, WARDY_AGENT_TOKEN: "mine" }, { dataDir: tempDir(), custody });
     expect(wiring.agentToken).toBe("mine");
   });
 
   it("refuses to start with more than the safety limit in the vault", async () => {
     const rich = { ...custody, balanceUsd: async () => 11 };
-    await expect(wire({ WARDY_MODE: "devnet" }, { dataDir: tempDir(), custody: rich })).rejects.toThrow(/10-dollar safety limit/);
+    await expect(wire({ WARDY_MODE: "devnet", WARDY_DEVNET_FILE: NO_SETUP }, { dataDir: tempDir(), custody: rich })).rejects.toThrow(/10-dollar safety limit/);
   });
 
   it("starts at the limit, and above it only when told to", async () => {
     await expect(assertBalanceIsSafe({ ...custody, balanceUsd: async () => 10 }, false)).resolves.toBeUndefined();
     const rich = { ...custody, balanceUsd: async () => 500 };
-    await expect(wire({ WARDY_MODE: "devnet", WARDY_I_UNDERSTAND_RISK: "1" }, { dataDir: tempDir(), custody: rich })).resolves.toBeDefined();
+    await expect(wire({ WARDY_MODE: "devnet", WARDY_DEVNET_FILE: NO_SETUP, WARDY_I_UNDERSTAND_RISK: "1" }, { dataDir: tempDir(), custody: rich })).resolves.toBeDefined();
   });
 
   it("fails closed when the balance can't be read", async () => {
     const broken = { ...custody, balanceUsd: () => Promise.reject(new Error("rpc down")) };
-    await expect(wire({ WARDY_MODE: "devnet" }, { dataDir: tempDir(), custody: broken })).rejects.toThrow(/won't start/);
+    await expect(wire({ WARDY_MODE: "devnet", WARDY_DEVNET_FILE: NO_SETUP }, { dataDir: tempDir(), custody: broken })).rejects.toThrow(/won't start/);
   });
 });
 

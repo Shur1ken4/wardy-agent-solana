@@ -6,7 +6,8 @@ import { type Address, address, type KeyPairSigner } from "@solana/kit";
 import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstruction, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
 import { type CustodyProvider, type CustodyResult, type CustodyTransfer, isValidSolanaAddress, mintOf } from "@wardy-agent/core";
 import { toAtomic } from "../amount.js";
-import { type Cluster, connect, explorerTx, programErrorName, type SolanaConnection } from "../solana/client.js";
+import { type Cluster, connect, explorerTx, NotSentError, programErrorName, type SolanaConnection } from "../solana/client.js";
+import { readFlag } from "../solana/network.js";
 import { fetchMaybeReceipt, fetchMaybeVault, findFlagPda, findReceiptPda, findVaultPda, getPayInstructionAsync } from "../solana/vault/index.js";
 
 export interface SolanaVaultOptions {
@@ -17,6 +18,8 @@ export interface SolanaVaultOptions {
   owner: string;
   /** For tests. */
   connection?: SolanaConnection;
+  /** Off only to show the program refusing on its own, as the devnet loop does. */
+  checkFlagFirst?: boolean;
 }
 
 const sha256 = (text: string) => new Uint8Array(createHash("sha256").update(text).digest());
@@ -40,6 +43,15 @@ export class SolanaVaultCustody implements CustodyProvider {
   }
 
   async transfer(request: CustodyTransfer): Promise<CustodyResult> {
+    try {
+      return await this.attempt(request);
+    } catch {
+      // Only reads happen before the send, and the send itself never throws: so nothing was sent.
+      return { status: "failed", provider: this.name, failureCode: "rpc_unavailable" };
+    }
+  }
+
+  private async attempt(request: CustodyTransfer): Promise<CustodyResult> {
     const failed = (failureCode: string): CustodyResult => ({ status: "failed", provider: this.name, failureCode });
     const mint = mintOf(request.asset);
     if (!mint || !isValidSolanaAddress(request.to)) return failed("not_a_solana_payment");
@@ -60,6 +72,12 @@ export class SolanaVaultCustody implements CustodyProvider {
         return { status: "executed", provider: this.name, reference: receipt };
       }
       return failed("invoice_already_paid");
+    }
+
+    // The program would refuse anyway; asking first gives the owner a plain reason instead of a failed transaction.
+    if (this.options.checkFlagFirst !== false) {
+      const flag = await readFlag(this.connection, request.to);
+      if (flag && !flag.revoked) return failed("payee_flagged_on_chain");
     }
 
     const decimals = 6;
@@ -93,6 +111,7 @@ export class SolanaVaultCustody implements CustodyProvider {
       // A program error means the whole transaction was rolled back: provably nothing moved.
       const name = programErrorName(error);
       if (name) return failed(name === "AlreadyInUse" ? "invoice_already_paid" : `vault_${name}`);
+      if (error instanceof NotSentError) return failed(error.reason);
       // Anything else (a timeout, a dropped connection) may have landed. Never call that a failure.
       return { status: "uncertain", provider: this.name, failureCode: "no_confirmation" };
     }

@@ -19,3 +19,5 @@ export { receiptKey, SolanaVaultCustody, type SolanaVaultOptions } from "./custo
 export { type Cluster, connect, DEFAULT_RPC, explorerAddress, explorerTx, programErrorName, signerFromJson, type SolanaConnection } from "./solana/client.js";
 export { OFFLINE_ACCOUNTS, RECORDED_AI_FINDINGS, seedOfflineHistory } from "./fixtures.js";
 export { EarningsLog, type EarningsSummary, type Sale } from "./market/earnings.js";
+export { type FlagResult, type OnChainFlag, readFlag, SolanaNetworkPublisher } from "./solana/network.js";
+export { NotSentError } from "./solana/client.js";
