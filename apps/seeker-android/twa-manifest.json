@@ -1,0 +1,13 @@
+{
+  "fallbackType": "webview",
+  "generatorApp": "solana-mobile",
+  "host": "localhost:5173",
+  "launcherName": "Wardy Agent",
+  "name": "Wardy Agent",
+  "packageId": "app.wardyagent.solana",
+  "startUrl": "/phone",
+  "signingKey": {
+    "alias": "androiddebugkey",
+    "path": "/Users/shur1ken4/.android/debug.keystore"
+  }
+}
