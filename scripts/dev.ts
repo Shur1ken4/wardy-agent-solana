@@ -62,7 +62,8 @@ try {
 
   const app = await buildApp({
     ...(wiring.chainFreeze ? { chainFreeze: wiring.chainFreeze } : {}),
-    ...(wiring.vault ? { vault: wiring.vault } : {}),
+    ...(wiring.vault ? { vault: () => wiring.vault } : {}),
+    ...(wiring.adoptVault ? { adoptVault: wiring.adoptVault } : {}),
     service,
     network: wiring.network,
     reporting: wiring.reporting,

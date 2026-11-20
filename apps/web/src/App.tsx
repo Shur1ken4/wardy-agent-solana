@@ -1,4 +1,5 @@
 import { AnimatePresence } from "motion/react";
+import { lazy, Suspense } from "react";
 import { BlockBackdrop } from "./components/BlockBackdrop";
 import { Header, FrozenBar } from "./components/Header";
 import { HoldAlert } from "./components/HoldAlert";
@@ -10,12 +11,14 @@ import { Agents } from "./screens/Agents";
 import { Approve } from "./screens/Approve";
 import { AttackLab } from "./screens/AttackLab";
 import { Live } from "./screens/Live";
-import { Phone } from "./screens/Phone";
 import { Network } from "./screens/Network";
 import { Policy } from "./screens/Policy";
 import { SignIn } from "./screens/SignIn";
 
 /** The Wardy Network and the guide for agents are public. Everything else is the owner's. */
+/** The phone app carries Solana and wallet code the dashboard doesn't need, so it loads only on /phone. */
+const Phone = lazy(() => import("./screens/Phone").then((module) => ({ default: module.Phone })));
+
 const PUBLIC_PAGES = new Set(["/network", "/agents"]);
 export const isLocked = (path: string, needsCredential: boolean): boolean => needsCredential && !PUBLIC_PAGES.has(path);
 
@@ -82,7 +85,13 @@ export function App() {
   const approving = /^\/approve\/([^/]+)$/.exec(path);
   if (approving) return <Approve verdictId={decodeURIComponent(approving[1] as string)} />;
   // The owner's phone app: the mascot, the payments waiting, and Freeze. It's what the Seeker APK opens.
-  if (path === "/phone") return <Phone />;
+  if (path === "/phone") {
+    return (
+      <Suspense fallback={null}>
+        <Phone />
+      </Suspense>
+    );
+  }
   return (
     <DashboardProvider>
       <Console />

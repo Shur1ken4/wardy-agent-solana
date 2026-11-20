@@ -32,6 +32,10 @@ export class SolanaNetworkPublisher {
     this.connection = options.connection ?? connect(options.rpcUrl);
   }
 
+  setVaultOwner(owner: string): void {
+    this.options.vaultOwner = owner;
+  }
+
   /** Publishes a report as an on-chain flag. Never throws: a failed flag leaves the signed off-chain report standing. */
   async flag(report: NetworkReport): Promise<FlagResult> {
     if (report.chain !== "solana" || !isValidSolanaAddress(report.payee)) return { status: "skipped", reason: "not a Solana payee" };

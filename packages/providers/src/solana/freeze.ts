@@ -21,6 +21,12 @@ export class VaultFreezer {
     this.connection = options.connection ?? connect(options.rpcUrl);
   }
 
+  /** After the owner's phone takes over the vault, only that phone can unfreeze it. */
+  setOwner(owner: string, ownerKey?: KeyPairSigner): void {
+    this.options.owner = owner;
+    this.options.ownerKey = ownerKey;
+  }
+
   async isFrozen(): Promise<boolean | null> {
     const [vault] = await findVaultPda({ owner: address(this.options.owner) });
     const state = await fetchMaybeVault(this.connection.rpc, vault);

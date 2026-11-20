@@ -46,6 +46,8 @@ import {
   SolanaNetworkPublisher,
   SolanaVaultCustody,
   type ChainFreezeResult,
+  checkAdoptable,
+  topUp,
   VaultFreezer,
 } from "@wardy-agent/providers";
 
@@ -94,7 +96,9 @@ export interface Wiring {
   /** Devnet: freeze or unfreeze the vault on Solana too. Absent offline, where there's no chain. */
   chainFreeze?: (frozen: boolean) => Promise<ChainFreezeResult>;
   /** Devnet: the public facts a phone needs to show the vault. */
-  vault?: { cluster: Cluster; program: string; owner: string; vault: string; mint: string };
+  vault?: { cluster: Cluster; program: string; owner: string; vault: string; mint: string; guard: string };
+  /** Devnet: a phone wallet made its own vault with this server's guard. Check it on chain, then pay from it. */
+  adoptVault?: (owner: string) => Promise<NonNullable<Wiring["vault"]>>;
 }
 
 type Env = Record<string, string | undefined>;
@@ -195,6 +199,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   let publisher: SolanaNetworkPublisher | undefined;
   let freezer: VaultFreezer | undefined;
   let vaultFacts: Wiring["vault"];
+  let adoptVault: Wiring["adoptVault"];
   let flagFor: ((payee: string, chain: string) => ReturnType<typeof readFlag>) | undefined;
   const seedPayees: readonly string[] = SEED_PAYEES;
 
@@ -226,10 +231,24 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     if (setup) {
       fleetOwnerDefault = setup.owner;
       const guard = await signerFromJson(JSON.stringify(setup.guardKey));
-      publisher = overrides.publisher ?? new SolanaNetworkPublisher({ rpcUrl, cluster: "devnet", reporter: guard, vaultOwner: setup.owner });
-      freezer = new VaultFreezer({ rpcUrl, cluster: "devnet", owner: setup.owner, guard, ownerKey: await signerFromJson(JSON.stringify(setup.ownerKey)) });
-      vaultFacts = { cluster: "devnet", program: "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ", owner: setup.owner, vault: setup.vault, mint: setup.mint };
       const reader = connect(rpcUrl);
+      publisher = overrides.publisher ?? new SolanaNetworkPublisher({ rpcUrl, cluster: "devnet", reporter: guard, vaultOwner: setup.owner });
+      // The demo key made the vault and can mint demo dollars. Once a phone owns the vault, it can't unfreeze it.
+      const demoKey = await signerFromJson(JSON.stringify(setup.ownerKey));
+      const demoOwns = demoKey.address === setup.owner;
+      freezer = new VaultFreezer({ rpcUrl, cluster: "devnet", owner: setup.owner, guard, ...(demoOwns ? { ownerKey: demoKey } : {}) });
+      vaultFacts = { cluster: "devnet", program: "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ", owner: setup.owner, vault: setup.vault, mint: setup.mint, guard: guard.address };
+      const setupFile = env.WARDY_DEVNET_FILE || DEVNET_FILE;
+      adoptVault = async (owner: string) => {
+        const { vault } = await checkAdoptable(reader, owner, { guard: guard.address, mint: setup.mint });
+        (custody as SolanaVaultCustody).setOwner?.(owner);
+        publisher?.setVaultOwner(owner);
+        freezer?.setOwner(owner, demoKey.address === owner ? demoKey : undefined);
+        await topUp(reader, demoKey, setup.mint, vault, 10_000_000n).catch(() => null);
+        writeFileSync(setupFile, `${JSON.stringify({ ...setup, owner, vault }, null, 2)}\n`, { mode: 0o600 });
+        vaultFacts = { ...(vaultFacts as NonNullable<Wiring["vault"]>), owner, vault };
+        return vaultFacts;
+      };
       flagFor = overrides.flagFor ?? ((payee, chain) => (chain === "solana" ? readFlag(reader, payee) : Promise.resolve(null)));
     }
     await assertBalanceIsSafe(custody, env.WARDY_I_UNDERSTAND_RISK === "1");
@@ -320,6 +339,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     earningsLog,
     earnings: () => earningsLog.summary(),
     ...(freezer ? { chainFreeze: (frozen: boolean) => (freezer as VaultFreezer).set(frozen) } : {}),
-    ...(vaultFacts ? { vault: vaultFacts } : {}),
+    ...(vaultFacts ? { get vault() { return vaultFacts; } } : {}),
+    ...(adoptVault ? { adoptVault } : {}),
   };
 }

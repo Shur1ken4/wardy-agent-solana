@@ -22,3 +22,4 @@ export { EarningsLog, type EarningsSummary, type Sale } from "./market/earnings.
 export { type FlagResult, type OnChainFlag, readFlag, SolanaNetworkPublisher } from "./solana/network.js";
 export { NotSentError } from "./solana/client.js";
 export { type ChainFreezeResult, VaultFreezer } from "./solana/freeze.js";
+export { AdoptError, checkAdoptable, topUp } from "./solana/adopt.js";

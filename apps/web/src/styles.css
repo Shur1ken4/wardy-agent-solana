@@ -522,3 +522,7 @@ details > summary:hover { color: var(--ink); }
 @keyframes wardy-chomp { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.2); } }
 @keyframes wardy-z { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
 @media (prefers-reduced-motion: reduce) { .wardy * { animation: none !important; } }
+.phone-wallet { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-solid); }
+.phone-wallet-line { margin: 0; font-size: 14px; color: var(--muted); text-align: center; }
+.phone-wallet-actions { display: grid; gap: 8px; }
+.phone-notice { margin: 0; text-align: center; font-size: 14px; color: var(--muted); }

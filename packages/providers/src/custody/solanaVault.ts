@@ -38,6 +38,11 @@ export class SolanaVaultCustody implements CustodyProvider {
     this.connection = options.connection ?? connect(options.rpcUrl);
   }
 
+  /** A new owner's vault, after their phone made one. The guard stays the same. */
+  setOwner(owner: string): void {
+    this.options.owner = owner;
+  }
+
   async vaultAddress(): Promise<Address> {
     return (await findVaultPda({ owner: address(this.options.owner) }))[0];
   }

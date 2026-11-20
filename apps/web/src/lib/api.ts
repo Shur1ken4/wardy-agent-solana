@@ -109,6 +109,16 @@ export interface AuditView {
   records: AuditRecord[];
 }
 
+/** Which vault a devnet server pays from, and its guard. Public facts. */
+export interface VaultFacts {
+  cluster: string;
+  program: string;
+  owner: string;
+  vault: string;
+  mint: string;
+  guard: string;
+}
+
 export interface HoldPreview {
   verdict: VerdictView;
   expiresAt: string;
@@ -127,6 +137,8 @@ export const api = {
   approvals: () => call<{ approvals: { verdict: Verdict; expiresAt: string }[] }>("/v1/approvals"),
   approvalLink: (id: string) => call<{ approvalUrl: string; expiresAt: string }>(`/v1/approvals/${encodeURIComponent(id)}/link`, { method: "POST" }),
   freeze: () => call<{ frozen: boolean }>("/v1/freeze", { method: "POST" }),
+  vault: () => call<{ vault: VaultFacts | null }>("/v1/vault"),
+  adoptVault: (owner: string) => postJson<{ vault: VaultFacts }>("/v1/vault/adopt", { owner }),
   unfreeze: () => call<{ frozen: boolean }>("/v1/unfreeze", { method: "POST" }),
   lookup: (payee: string, chain = "solana") => call<PayeeLookup>(`/v1/network/payee/${encodeURIComponent(chain)}/${encodeURIComponent(payee)}`),
   networkFeed: (limit = 100) => call<{ reports: FeedEntry[]; anchor: AnchorSummary | null }>(`/v1/network/reports?limit=${limit}`),

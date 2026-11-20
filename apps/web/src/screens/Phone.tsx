@@ -2,6 +2,7 @@
 // Paired once with a link from the dashboard (the owner credential rides in the # part, which browsers never send).
 import { useCallback, useEffect, useState } from "react";
 import type { Verdict } from "@wardy-agent/core";
+import { PhoneWallet } from "../components/PhoneWallet";
 import { WardyMascot, type WardyMood } from "../components/WardyMascot";
 import { api, type Health, OFFLINE_OWNER_CREDENTIAL, setApiCredential, type Stats } from "../lib/api";
 import { formatAmount, lookalikeSignal, payeeParts } from "../lib/format";
@@ -93,6 +94,7 @@ export function Phone() {
   const [justBlocked, setJustBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [chainLink, setChainLink] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // A pairing link is used once, then wiped from the address bar.
@@ -144,8 +146,9 @@ export function Phone() {
   const setFrozen = async (frozen: boolean) => {
     setBusy(true);
     try {
-      const answer = (await (frozen ? api.freeze() : api.unfreeze())) as { frozen: boolean; chain?: { url?: string } };
+      const answer = (await (frozen ? api.freeze() : api.unfreeze())) as { frozen: boolean; chain?: { url?: string; note?: string } };
       setChainLink(answer.chain?.url ?? null);
+      setNotice(answer.chain?.note ?? null);
       await refresh();
     } catch (caught) {
       setError((caught as Error).message);
@@ -180,7 +183,10 @@ export function Phone() {
 
       {error ? <p className="note note-error phone-error" role="alert">{error}</p> : null}
 
+      <PhoneWallet frozen={frozen} onChange={(note) => { setChainLink(note.url ?? null); setNotice(note.text); void refresh(); }} />
+
       <footer className="phone-bottom">
+        {notice ? <p className="phone-notice">{notice}</p> : null}
         {chainLink ? (
           <a className="link phone-chain" href={chainLink} target="_blank" rel="noreferrer">
             {frozen ? "Frozen on Solana" : "Open on Solana"} ↗

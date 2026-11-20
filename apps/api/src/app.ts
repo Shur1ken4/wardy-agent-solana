@@ -93,10 +93,22 @@ export interface AppOptions {
   /** Devnet: also freeze or unfreeze the vault program on Solana. */
   chainFreeze?: (frozen: boolean) => Promise<{ frozen: boolean; txHash?: string; url?: string; note?: string }>;
   /** Devnet: which vault this server pays from. Public facts, shown on the phone. */
-  vault?: { cluster: string; program: string; owner: string; vault: string; mint: string };
+  vault?: () => VaultFacts | undefined;
+  /** Devnet: a phone wallet made its own vault with this server's guard; pay from it from now on. */
+  adoptVault?: (owner: string) => Promise<VaultFacts>;
+}
+
+export interface VaultFacts {
+  cluster: string;
+  program: string;
+  owner: string;
+  vault: string;
+  mint: string;
+  guard: string;
 }
 
 const VerdictIdParams = z.object({ id: z.uuid() });
+const AdoptBody = z.strictObject({ owner: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, "must be a Solana address") });
 const LimitQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) });
 const PayeeParams = z.object({ chain: z.string().min(1).max(32), payee: z.string().min(1).max(128) });
 const TenantKey = z.string().min(1).max(128).optional();
@@ -335,7 +347,18 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   app.get("/v1/vault", async (request) => {
     ownerOf(request);
-    return { vault: options.vault ?? null };
+    return { vault: options.vault?.() ?? null };
+  });
+
+  app.post("/v1/vault/adopt", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (request) => {
+    ownerOf(request);
+    if (!options.adoptVault) throw new ServiceError(409, "no_chain", "This server isn't on Solana devnet, so there's no vault to take over.");
+    const { owner } = AdoptBody.parse(request.body);
+    try {
+      return { vault: await options.adoptVault(owner) };
+    } catch (error) {
+      throw new ServiceError(409, "cannot_adopt", (error as Error).message);
+    }
   });
 
   app.get("/v1/policy", async (request) => {
