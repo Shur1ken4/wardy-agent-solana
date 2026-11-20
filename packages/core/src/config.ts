@@ -28,6 +28,10 @@ export const THRESHOLDS = {
   editDistanceLong: 2,
   /** A paid payee's whole name inside another name counts only from this length, so a short name can't flag everyone. */
   wrappedNameMinLength: 6,
+  /** Address poisoning: shared leading and trailing characters with a paid address. Wallets show 4 of each. */
+  poisoningMinPrefix: 3,
+  poisoningMinSuffix: 3,
+  poisoningMinShared: 7,
   /** Below this, an AI finding is ignored. That can only ever mean less added risk, never less existing risk. */
   aiMinConfidence: 0.5,
 } as const;
@@ -46,6 +50,8 @@ export const SIGNALS = {
   LOOKALIKE_HOMOGLYPH: { detector: "lookalike", severity: "critical", points: 60 },
   LOOKALIKE_EDIT_DISTANCE: { detector: "lookalike", severity: "high", points: 40 },
   LOOKALIKE_SUFFIX_TRICK: { detector: "lookalike", severity: "high", points: 40 },
+  // Address poisoning: same start and end as an address you paid, so a shortened address looks identical.
+  LOOKALIKE_ADDRESS_POISONING: { detector: "lookalike", severity: "critical", points: 70 },
   KNOWN_PAYEE: { detector: "lookalike", severity: "info", points: -10 },
 
   // D2: new-account risk
@@ -82,6 +88,9 @@ export const SIGNALS = {
   AMOUNT_UNUSUAL_DAY_FOR_PAYEE: { detector: "amount", severity: "medium", points: 20, forces: "hold" },
   AMOUNT_FIRST_IN_THIS_ASSET: { detector: "amount", severity: "medium", points: 15, forces: "hold" },
   AMOUNT_HIGH_FOR_LITTLE_HISTORY: { detector: "amount", severity: "medium", points: 15, forces: "hold" },
+
+  // D7: token impersonation. A token called USDC that isn't the real USDC mint is never a mistake.
+  TOKEN_IMPERSONATION: { detector: "token", severity: "critical", points: 70, forces: "block" },
 
   // Wardy Network
   NETWORK_REPORTED_SCAM: { detector: "network", severity: "critical", points: 80 },

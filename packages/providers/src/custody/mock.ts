@@ -36,7 +36,7 @@ export class MockCustody implements CustodyProvider {
     return formatDecimal(this.balances.get(asset) ?? 0n);
   }
 
-  async balanceNearEquivalent(): Promise<number> {
+  async balanceUsd(): Promise<number> {
     return 0; // Pretend money: the live-mode safety limit doesn't apply.
   }
 }

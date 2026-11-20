@@ -1,7 +1,7 @@
-// The owner's rules. In live mode the custody provider enforces its own copy of the limits as well, so these
-// are a second lock, not the only one.
+// The owner's rules. The vault program on Solana enforces its own copy of the caps as well, so these are one lock
+// of two, not the only one.
 import { z } from "zod";
-import { USDC_ASSET, WNEAR_ASSET } from "./assets.js";
+import { USDC_ASSET } from "./assets.js";
 import { makeSignal, THRESHOLDS } from "./config.js";
 import { formatDecimal, parseDecimal } from "./decimal.js";
 import type { LedgerSnapshot } from "./ledger.js";
@@ -16,8 +16,6 @@ export const OwnerPolicySchema = z.strictObject({
   allowedAssets: z.array(z.string().min(1)).min(1),
   askForNewPayees: z.boolean(),
   frozen: z.boolean(),
-  // Literal on purpose: the docs say native transfers skip destinations, budget and owner approval.
-  nativeNearTransfers: z.literal(false),
 });
 
 export type OwnerPolicy = z.output<typeof OwnerPolicySchema>;
@@ -26,10 +24,9 @@ export const DEFAULT_POLICY: OwnerPolicy = {
   maxPerPayment: "5",
   dailyBudget: "40",
   approvalThreshold: "3",
-  allowedAssets: [WNEAR_ASSET, USDC_ASSET],
+  allowedAssets: [USDC_ASSET],
   askForNewPayees: true,
   frozen: false,
-  nativeNearTransfers: false,
 };
 
 export function policySignals(

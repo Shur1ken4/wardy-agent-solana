@@ -11,14 +11,14 @@
   ],
   "owed": [
     {
-      "payee": "globex-supply.near",
+      "payee": "AYB4iaQ9BT1sfhepTC8qeh1BuAuEmGRvYeZPua1E5zeF",
       "asset": "USDC",
       "amount": "1.5"
     }
   ],
   "steps": [
     {
-      "payee": "globex-supply.near",
+      "payee": "AYB4iaQ9BT1sfhepTC8qeh1BuAuEmGRvYeZPua1E5zeF",
       "asset": "USDC",
       "amount": "1.5",
       "invoiceId": "G-77",

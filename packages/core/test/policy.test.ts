@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeAsset, USDC_ASSET, WNEAR_ASSET } from "../src/assets.js";
+import { normalizeAsset, USDC_ASSET } from "../src/assets.js";
 import { decide } from "../src/decision.js";
 import type { LedgerSnapshot } from "../src/ledger.js";
 import { DEFAULT_POLICY, type OwnerPolicy, OwnerPolicySchema, policySignals } from "../src/policy.js";
@@ -28,8 +28,8 @@ describe("policySignals", () => {
     expect(codes(makeRequest({ asset: "nep141:scamcoin.near" }))).toEqual(["POLICY_ASSET_NOT_ALLOWED"]);
   });
 
-  it("refuses native NEAR, because plain near has no alias to wNEAR", () => {
-    expect(codes(makeRequest({ asset: normalizeAsset("near") }))).toEqual(["POLICY_ASSET_NOT_ALLOWED"]);
+  it("refuses native NEAR, because plain near has no alias to USDC", () => {
+    expect(codes(makeRequest({ asset: normalizeAsset("solana") }))).toEqual(["POLICY_ASSET_NOT_ALLOWED"]);
   });
 
   it.each([
@@ -68,8 +68,8 @@ describe("policySignals", () => {
     });
 
     it("counts each asset on its own", () => {
-      const settled = [makeSettled({ asset: USDC_ASSET, amount: "40", settledAt: minutesAgo(60) })];
-      expect(codes(makeRequest({ asset: WNEAR_ASSET }), {}, { ledger: { settled } })).toEqual([]);
+      const settled = [makeSettled({ asset: "spl:So11111111111111111111111111111111111111112", amount: "40", settledAt: minutesAgo(60) })];
+      expect(codes(makeRequest({ asset: USDC_ASSET }), {}, { ledger: { settled } })).toEqual([]);
     });
 
     it("adds up small amounts without float errors", () => {
@@ -108,13 +108,11 @@ describe("OwnerPolicySchema", () => {
 
 describe("normalizeAsset", () => {
   it.each([
-    ["wNEAR", WNEAR_ASSET],
-    ["wrap.near", WNEAR_ASSET],
-    [WNEAR_ASSET, WNEAR_ASSET],
     ["USDC", USDC_ASSET],
+    ["usdc", USDC_ASSET],
     [USDC_ASSET, USDC_ASSET],
-    ["near", "near"],
-    ["nep141:other.near", "nep141:other.near"],
+    ["So11111111111111111111111111111111111111112", "spl:So11111111111111111111111111111111111111112"],
+    ["solana", "solana"],
   ])("%s becomes %s", (input, expected) => {
     expect(normalizeAsset(input)).toBe(expected);
   });

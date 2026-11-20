@@ -13,7 +13,6 @@ import { buildApp, wire } from "@wardy-agent/api";
 import { parseFeed } from "@wardy-agent/core";
 import { createServer } from "vite";
 import { demoTools } from "./demo-tools.js";
-import { startMarketLoop } from "./market-loop.js";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -78,16 +77,10 @@ try {
     },
   });
 
-  // With a market token, hires are answered here too, and the Earnings page shows them.
-  const stopMarket = process.env.AGENT_MARKET_TOKEN
-    ? startMarketLoop({ token: process.env.AGENT_MARKET_TOKEN, service, earnings: wiring.earningsLog, publicUrl: webUrl, everySeconds: Number(process.env.WARDY_MARKET_POLL_SECONDS || 60) })
-    : () => undefined;
-  process.on("exit", stopMarket);
-
   service.on("hold", ({ verdict, approvalUrl, expiresAt }) => {
     console.log(`\nHOLD ${verdict.amount} to ${verdict.payee}: ${verdict.reasons[0]}`);
     // A link carrying a token doesn't belong in a live server's output.
-    if (wiring.mode === "live") console.log(`Waiting for the owner. Verdict ${verdict.verdictId}, expires ${expiresAt}.`);
+    if (process.env.NODE_ENV === "production") console.log(`Waiting for the owner. Verdict ${verdict.verdictId}, expires ${expiresAt}.`);
     else console.log(`Owner, decide here: ${approvalUrl}`);
   });
 
@@ -119,8 +112,8 @@ try {
   if (wiring.mode === "offline") {
     console.log("\nDemo data. No keys, no funds, no network. Credentials are the public offline ones.");
     console.log(`  Agent: ${wiring.agentToken}   Owner: ${wiring.ownerToken}`);
-  } else if (wiring.mode === "testnet") {
-    console.log(`\nFree test tokens only. Credentials are in ${wiring.dataDir}/secrets.json.`);
+  } else {
+    console.log(`\nSolana devnet: test money only. Credentials are in ${wiring.dataDir}/secrets.json.`);
   }
 } catch (error) {
   console.error((error as Error).message);

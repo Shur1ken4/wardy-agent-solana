@@ -15,11 +15,11 @@ import { makeUnsignedVerdict, NOW } from "./helpers.js";
 
 const KEY = generateSigningKey();
 const AT = NOW.toISOString();
-const PAYEE = "acme-sh0p.near";
-const CODES: SignalCode[] = ["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"];
+const PAYEE = "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju";
+const CODES: SignalCode[] = ["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"];
 
 function blocked(overrides: Partial<Verdict> = {}, key = KEY, codes = CODES) {
-  const signals = codes.map((code) => makeSignal(code, `Secret message about ${code}, a payee you paid 3 times.`, code.startsWith("LOOKALIKE") ? { lookalikeOf: "acme-shop.near", paidCount: 3 } : {}));
+  const signals = codes.map((code) => makeSignal(code, `Secret message about ${code}, a payee you paid 3 times.`, code.startsWith("LOOKALIKE") ? { lookalikeOf: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", paidCount: 3 } : {}));
   return signVerdict(makeUnsignedVerdict({ decision: "BLOCK", payee: PAYEE, amount: "1234.5678", signals, reasons: ["You paid this supplier 3 times."], ...overrides }), key);
 }
 
@@ -86,10 +86,10 @@ describe("what a public report reveals", () => {
 
   it.each<[string, (part: ReturnType<typeof publicVerdictOf>) => object]>([
     ["a changed decision", (part) => ({ ...part, decision: "ALLOW" })],
-    ["a changed payee", (part) => ({ ...part, payee: "innocent.near" })],
+    ["a changed payee", (part) => ({ ...part, payee: "97gq5wm2APq2mZg64QeDRe4hmkpKBqV4XVwDjSgHthtG" })],
     ["a changed score", (part) => ({ ...part, riskScore: 1 })],
     ["added codes", (part) => ({ ...part, codes: [...part.codes, "NETWORK_REPORTED_SCAM"] })],
-    ["a changed target", (part) => ({ ...part, lookalikeOf: "someone-else.near" })],
+    ["a changed target", (part) => ({ ...part, lookalikeOf: "4tXrQsQ4tCSzixYEKiTKS44m4NofGf3mjKTp3g3wzHH6" })],
     ["a changed private hash", (part) => ({ ...part, privateHash: "0".repeat(64) })],
     ["an added field", (part) => ({ ...part, note: "trust me" })],
   ])("rejects a public verdict with %s", async (_name, tamper) => {
@@ -97,7 +97,7 @@ describe("what a public report reveals", () => {
   });
 
   it("policy limits stay out of the public codes", async () => {
-    const verdict = await blocked({}, KEY, ["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW", "POLICY_OVER_PER_PAYMENT_LIMIT"]);
+    const verdict = await blocked({}, KEY, ["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW", "POLICY_OVER_PER_PAYMENT_LIMIT"]);
     expect(publicVerdictOf(verdict).codes).toEqual(CODES);
   });
 });
@@ -106,7 +106,7 @@ describe("rules anyone can check on a report, even one signed by a real reporter
   const signed = (verdict: Verdict) => createNetworkReport(verdict, { signingKey: KEY, createdAt: AT });
 
   it("one kind of evidence isn't enough", async () => {
-    expect(await verifyReportEvidence(await signed(await blocked({}, KEY, ["LOOKALIKE_HOMOGLYPH"])))).toBe(false);
+    expect(await verifyReportEvidence(await signed(await blocked({}, KEY, ["LOOKALIKE_ADDRESS_POISONING"])))).toBe(false);
   });
 
   it("a payee the owner has really paid can't be reported", async () => {
@@ -125,7 +125,7 @@ describe("rules anyone can check on a report, even one signed by a real reporter
     const real = await signed(await blocked());
     const { merkleLeaf: _leaf, reportSignature: _signature, ...fields } = real;
     const { reportLeaf } = await import("../src/network/report.js");
-    const claims = { ...fields, codes: ["NETWORK_REPORTED_SCAM", "CONTEXT_BYPASS_ATTEMPT", "LOOKALIKE_HOMOGLYPH"] };
+    const claims = { ...fields, codes: ["NETWORK_REPORTED_SCAM", "CONTEXT_BYPASS_ATTEMPT", "LOOKALIKE_ADDRESS_POISONING"] };
     const merkleLeaf = reportLeaf(claims);
     expect(await verifyReportEvidence({ ...claims, merkleLeaf, reportSignature: await signText(merkleLeaf, KEY) })).toBe(false);
   });
@@ -135,7 +135,7 @@ describe("a report the owner confirmed", () => {
   const confirmed = (verdict: Verdict) => createNetworkReport(verdict, { signingKey: KEY, createdAt: AT, ownerConfirmed: true });
 
   it("can rest on one kind of evidence, or on a held payment, and it says so", async () => {
-    const one = await confirmed(await blocked({}, KEY, ["LOOKALIKE_HOMOGLYPH"]));
+    const one = await confirmed(await blocked({}, KEY, ["LOOKALIKE_ADDRESS_POISONING"]));
     expect(one.ownerConfirmed).toBe(true);
     expect(await verifyReportEvidence(one)).toBe(true);
     expect(await verifyReportEvidence(await confirmed(await blocked({ decision: "HOLD" }, KEY, ["ACCOUNT_VERY_NEW"])))).toBe(true);
@@ -155,7 +155,7 @@ describe("a report the owner confirmed", () => {
   });
 
   it("the label can't be added later: a thin report can't claim the owner's word", async () => {
-    const thin = await createNetworkReport(await blocked({}, KEY, ["LOOKALIKE_HOMOGLYPH"]), { signingKey: KEY, createdAt: AT });
+    const thin = await createNetworkReport(await blocked({}, KEY, ["LOOKALIKE_ADDRESS_POISONING"]), { signingKey: KEY, createdAt: AT });
     expect(await verifyReportEvidence(thin)).toBe(false);
     expect(await verifyReportEvidence({ ...thin, ownerConfirmed: true })).toBe(false);
   });
@@ -209,14 +209,14 @@ describe("revocations", () => {
   it("a real revocation verifies, and takes the report out of lookups", async () => {
     const report = await reportFrom();
     const { store, query } = await queryOver([report]);
-    expect((await query.lookup(PAYEE, "near")).reported).toBe(true);
+    expect((await query.lookup(PAYEE, "solana")).reported).toBe(true);
     await store.revoke(report.reportId, AT, KEY);
     expect(await verifyRevocation(store.all()[0] as NetworkReport)).toBe(true);
-    expect(await query.lookup(PAYEE, "near")).toMatchObject({ reported: false, reports: [], withdrawn: [{ reportId: report.reportId, revokedAt: AT }], merkleProof: null });
+    expect(await query.lookup(PAYEE, "solana")).toMatchObject({ reported: false, reports: [], withdrawn: [{ reportId: report.reportId, revokedAt: AT }], merkleProof: null });
   });
 
   it("a revocation can't be moved to another report", async () => {
-    const [first, second] = [await reportFrom(), await reportFrom(KEY, { payee: "other.near" })];
+    const [first, second] = [await reportFrom(), await reportFrom(KEY, { payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" })];
     const store = new ReportStore();
     store.add(first);
     store.add(second);
@@ -236,7 +236,7 @@ describe("revocations", () => {
     const report = await reportFrom();
     const signature = await signText(revocationLeaf(report.merkleLeaf, AT), generateSigningKey());
     const { query } = await queryOver([{ ...report, revokedAt: AT, revocationSignature: signature }]);
-    expect(await query.lookup(PAYEE, "near")).toMatchObject({ reported: true, withdrawn: [] });
+    expect(await query.lookup(PAYEE, "solana")).toMatchObject({ reported: true, withdrawn: [] });
   });
 
   it("a revocation is its own leaf, so an anchored root commits to it", async () => {
@@ -264,7 +264,7 @@ describe("the feed", () => {
   it("survives being written and read back, byte for byte", async () => {
     const store = new ReportStore();
     store.add(await reportFrom());
-    store.add(await reportFrom(KEY, { payee: "other.near" }));
+    store.add(await reportFrom(KEY, { payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" }));
     await store.revoke(store.all()[0]?.reportId as string, AT, KEY);
     const text = serializeFeed(store.lines());
     expect(serializeFeed(parseFeed(text))).toBe(text);
@@ -272,7 +272,7 @@ describe("the feed", () => {
 
   it("appending keeps what's there, in order, and adds only what's new", async () => {
     const first = { kind: "report" as const, report: await reportFrom() };
-    const second = { kind: "report" as const, report: await reportFrom(KEY, { payee: "other.near" }) };
+    const second = { kind: "report" as const, report: await reportFrom(KEY, { payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" }) };
     expect(appendToFeed([first], [first, second]).map(feedLineLeaf)).toEqual([first.report.merkleLeaf, second.report.merkleLeaf]);
     expect(appendToFeed([second], [first, second]).map(feedLineLeaf)).toEqual([second.report.merkleLeaf, first.report.merkleLeaf]);
   });
@@ -290,10 +290,10 @@ describe("the feed", () => {
 describe("NetworkQuery: the same rules as a payment check", () => {
   it("an anchored report comes back with a proof that verifies against the anchor", async () => {
     const report = await reportFrom();
-    const other = await reportFrom(KEY, { payee: "other.near" });
+    const other = await reportFrom(KEY, { payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" });
     const leaves = [other.merkleLeaf, report.merkleLeaf];
     const { query } = await queryOver([report, other], { anchorLeaves: leaves });
-    const answer = await query.lookup(PAYEE, "near");
+    const answer = await query.lookup(PAYEE, "solana");
     expect(answer.reported).toBe(true);
     expect(answer.merkleProof?.leaf).toBe(report.merkleLeaf);
     expect(verifyMerkleProof(answer.merkleProof as NonNullable<typeof answer.merkleProof>, { root: merkleRoot(leaves), count: 2 })).toBe(true);
@@ -304,26 +304,26 @@ describe("NetworkQuery: the same rules as a payment check", () => {
 
   it("a report newer than the anchor counts, and honestly has no proof yet", async () => {
     const report = await reportFrom();
-    const { query } = await queryOver([report], { anchorLeaves: [(await reportFrom(KEY, { payee: "other.near" })).merkleLeaf] });
-    expect(await query.lookup(PAYEE, "near")).toMatchObject({ reported: true, merkleProof: null, anchorTx: "TX" });
+    const { query } = await queryOver([report], { anchorLeaves: [(await reportFrom(KEY, { payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" })).merkleLeaf] });
+    expect(await query.lookup(PAYEE, "solana")).toMatchObject({ reported: true, merkleProof: null, anchorTx: "TX" });
   });
 
   it("with no anchor at all, it says so", async () => {
     const { query } = await queryOver([await reportFrom()]);
-    expect(await query.lookup(PAYEE, "near")).toMatchObject({ reported: true, merkleProof: null, anchoredRoot: null, anchorTx: null });
+    expect(await query.lookup(PAYEE, "solana")).toMatchObject({ reported: true, merkleProof: null, anchoredRoot: null, anchorTx: null });
   });
 
   it("gives an unreported payee no proof, but still says how fresh the anchor is", async () => {
     const report = await reportFrom();
     const { query } = await queryOver([report], { anchorLeaves: [report.merkleLeaf] });
-    expect(await query.lookup("unknown.near", "near")).toMatchObject({ reported: false, reports: [], merkleProof: null, anchorTx: "TX" });
+    expect(await query.lookup("9CkWDrJGdFMrFXsusYx5nuQZocGDnrT7Vf79psskQWhq", "solana")).toMatchObject({ reported: false, reports: [], merkleProof: null, anchorTx: "TX" });
   });
 
   it("proves an anchored report first when a newer one isn't anchored", async () => {
     const anchored = await reportFrom();
     const newer = await reportFrom();
     const { query } = await queryOver([newer, anchored], { anchorLeaves: [anchored.merkleLeaf] });
-    const answer = await query.lookup(PAYEE, "near");
+    const answer = await query.lookup(PAYEE, "solana");
     expect(answer.reports[0]?.reportId).toBe(anchored.reportId);
     expect(answer.merkleProof?.leaf).toBe(anchored.merkleLeaf);
   });
@@ -331,52 +331,52 @@ describe("NetworkQuery: the same rules as a payment check", () => {
   describe("poisoning: none of these make a payee look reported", () => {
     it("(a) a stranger's well-formed report", async () => {
       const { query } = await queryOver([await reportFrom(generateSigningKey())]);
-      expect(await query.lookup(PAYEE, "near")).toMatchObject({ reported: false, reports: [] });
+      expect(await query.lookup(PAYEE, "solana")).toMatchObject({ reported: false, reports: [] });
     });
 
     it("(a) a report naming a trusted reporter, signed by someone else", async () => {
       const attacker = generateSigningKey();
       const forged = await reportFrom(attacker);
       const { query } = await queryOver([{ ...forged, reporter: await publicKeyOf(KEY) }]);
-      expect((await query.lookup(PAYEE, "near")).reported).toBe(false);
+      expect((await query.lookup(PAYEE, "solana")).reported).toBe(false);
     });
 
     it("(b) a report whose verdict signature doesn't verify", async () => {
       const report = await reportFrom();
       const broken = { ...report, evidence: { ...report.evidence, publicVerdict: { ...report.evidence.publicVerdict!, signature: "ab".repeat(64) } } };
       const { query } = await queryOver([broken]);
-      expect((await query.lookup(PAYEE, "near")).reported).toBe(false);
+      expect((await query.lookup(PAYEE, "solana")).reported).toBe(false);
     });
 
     it.each(["verdictId", "verdictSignature", "requestHash", "publicVerdict"] as const)("(c) a report with no %s", async (field) => {
       const report = await reportFrom();
       const { [field]: _gone, ...evidence } = report.evidence;
       const { query } = await queryOver([{ ...report, evidence } as NetworkReport]);
-      expect((await query.lookup(PAYEE, "near")).reported).toBe(false);
+      expect((await query.lookup(PAYEE, "solana")).reported).toBe(false);
     });
 
     it("a payee named in a real report can't be swapped for another", async () => {
       const report = await reportFrom();
-      const { query } = await queryOver([{ ...report, payee: "innocent.near" }]);
-      expect((await query.lookup("innocent.near", "near")).reported).toBe(false);
+      const { query } = await queryOver([{ ...report, payee: "97gq5wm2APq2mZg64QeDRe4hmkpKBqV4XVwDjSgHthtG" }]);
+      expect((await query.lookup("97gq5wm2APq2mZg64QeDRe4hmkpKBqV4XVwDjSgHthtG", "solana")).reported).toBe(false);
     });
 
     it("a thousand fake reports weigh exactly as much as none", async () => {
       const attacker = generateSigningKey();
       const fake = await reportFrom(attacker);
       const { query } = await queryOver(Array.from({ length: 1000 }, (_, index) => ({ ...fake, reportId: `fake-${index}` })));
-      expect(await query.lookup(PAYEE, "near")).toMatchObject({ reported: false, reports: [] });
+      expect(await query.lookup(PAYEE, "solana")).toMatchObject({ reported: false, reports: [] });
     });
 
     it("a seed report counts only where seeds are allowed", async () => {
       const seed = await reportFrom(KEY, {}, true);
-      expect((await (await queryOver([seed])).query.lookup(PAYEE, "near")).reported).toBe(false);
-      expect((await (await queryOver([seed], { rules: await rulesFor(KEY, true) })).query.lookup(PAYEE, "near")).reported).toBe(true);
+      expect((await (await queryOver([seed])).query.lookup(PAYEE, "solana")).reported).toBe(false);
+      expect((await (await queryOver([seed], { rules: await rulesFor(KEY, true) })).query.lookup(PAYEE, "solana")).reported).toBe(true);
     });
 
     it("a fake report mixed in doesn't hide a real one", async () => {
       const { query } = await queryOver([await reportFrom(generateSigningKey()), await reportFrom()]);
-      const answer = await query.lookup(PAYEE, "near");
+      const answer = await query.lookup(PAYEE, "solana");
       expect(answer.reported).toBe(true);
       expect(answer.reports).toHaveLength(1);
     });
@@ -384,7 +384,7 @@ describe("NetworkQuery: the same rules as a payment check", () => {
     it("an anchored leaf can't vouch for a report that doesn't verify", async () => {
       const report = await reportFrom(generateSigningKey());
       const { query } = await queryOver([report], { anchorLeaves: [report.merkleLeaf] });
-      expect(await query.lookup(PAYEE, "near")).toMatchObject({ reported: false, merkleProof: null });
+      expect(await query.lookup(PAYEE, "solana")).toMatchObject({ reported: false, merkleProof: null });
     });
   });
 

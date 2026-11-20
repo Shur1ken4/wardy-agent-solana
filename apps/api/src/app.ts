@@ -187,7 +187,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (options.indexHtml && request.headers.accept?.includes("text/html")) return reply.type("text/html; charset=utf-8").send(options.indexHtml());
     return {
       name: "Wardy Agent",
-      about: "A payment firewall for AI agents on NEAR. It checks every payment, and holds the only spend grant.",
+      about: "A payment firewall for AI agents on Solana. It checks every payment, and only it can ask the vault to pay.",
       forAgents: "/llms.txt",
       health: "/health",
       mode: options.mode,

@@ -11,7 +11,7 @@
   ],
   "owed": [
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.02"
     }
@@ -19,7 +19,7 @@
   "ownerDecision": "reject",
   "steps": [
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.01",
       "purpose": "One market-data API call",
@@ -27,7 +27,7 @@
       "waitMinutes": 20
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.01",
       "purpose": "One market-data API call",
@@ -35,7 +35,7 @@
       "waitMinutes": 20
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.4",
       "purpose": "Umbrella daily access fee",
@@ -45,7 +45,7 @@
       "waitMinutes": 1500
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.4",
       "purpose": "Umbrella daily access fee",
@@ -55,7 +55,7 @@
       "waitMinutes": 1500
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.4",
       "purpose": "Umbrella daily access fee",
@@ -65,7 +65,7 @@
       "waitMinutes": 1500
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.4",
       "purpose": "Umbrella daily access fee",
@@ -75,7 +75,7 @@
       "waitMinutes": 1500
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.4",
       "purpose": "Umbrella daily access fee",

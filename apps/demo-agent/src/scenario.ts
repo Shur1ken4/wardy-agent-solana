@@ -18,6 +18,8 @@ const StepSchema = z.strictObject({
   payee: z.string(),
   chain: z.string().optional(),
   asset: z.string(),
+  /** What the payee called the token, if anything: "USDC" on a fake mint is an attack. */
+  assetLabel: z.string().optional(),
   amount: z.string(),
   invoiceId: z.string().optional(),
   purpose: z.string(),

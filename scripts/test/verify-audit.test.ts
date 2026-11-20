@@ -26,7 +26,7 @@ function verdict(decision: "ALLOW" | "BLOCK", key: string) {
       requestId: crypto.randomUUID(),
       mode: "pay",
       requestHash: "a".repeat(64),
-      payee: "acme-sh0p.near",
+      payee: "AHyGjttrc2jx1jPT8z87gKuaFqyP1nM77x9SU7SpuKAn",
       chain: "near",
       asset: "nep141:wrap.near",
       amount: "2",

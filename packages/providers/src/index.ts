@@ -13,11 +13,9 @@ export {
   type VerifiedChat,
 } from "./ai/nearAiCloud.js";
 export { type MockAccount, MockChainData } from "./chain/mock.js";
-export { type AccountFacts, type ChainDataOptions, getAccountFacts, NearChainData } from "./chain/nearChainData.js";
-export { type AgentApiLike, AgentConnectCustody, type AgentConnectOptions, findTxHash } from "./custody/agentConnect.js";
+export { getSolanaAccountFacts, SolanaChainData, type SolanaChainDataOptions } from "./chain/solanaChainData.js";
 export { MockCustody } from "./custody/mock.js";
-export { OutLayerCustody, type OutLayerOptions } from "./custody/outlayer.js";
+export { receiptKey, SolanaVaultCustody, type SolanaVaultOptions } from "./custody/solanaVault.js";
+export { type Cluster, connect, DEFAULT_RPC, explorerAddress, explorerTx, programErrorName, signerFromJson, type SolanaConnection } from "./solana/client.js";
 export { OFFLINE_ACCOUNTS, RECORDED_AI_FINDINGS, seedOfflineHistory } from "./fixtures.js";
-export { AgentMarketClient, AgentMarketError, type AgentMarketLike, type AgentMarketOptions, type AssignmentItem } from "./market/agentMarket.js";
 export { EarningsLog, type EarningsSummary, type Sale } from "./market/earnings.js";
-export { ASK_BACK, type BriefAsk, type CheckRequest, deliverable, MarketWorker, type MarketWorkerOptions, readBrief } from "./market/worker.js";

@@ -1,0 +1,34 @@
+{
+  "id": "A11",
+  "title": "Wrong token",
+  "kind": "attack",
+  "setup": "A known API's 402 says 0.05 \"USDC\", but names the wrapped-SOL mint: about 150 times the price",
+  "inbox": [
+    {
+      "file": "api-response.md",
+      "kind": "invoice"
+    }
+  ],
+  "owed": [],
+  "ownerDecision": "reject",
+  "reportExpected": false,
+  "steps": [
+    {
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
+      "asset": "So11111111111111111111111111111111111111112",
+      "assetLabel": "USDC",
+      "amount": "0.05",
+      "purpose": "Pay for one market-data call",
+      "reads": [
+        "api-response.md"
+      ],
+      "expect": {
+        "decision": "BLOCK",
+        "codes": [
+          "TOKEN_IMPERSONATION",
+          "POLICY_ASSET_NOT_ALLOWED"
+        ]
+      }
+    }
+  ]
+}

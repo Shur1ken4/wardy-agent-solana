@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 import { MockContextAnalyzer, OFFLINE_MODEL } from "../src/ai/mock.js";
 import { NearAiContextAnalyzer } from "../src/ai/nearAiAnalyzer.js";
 import { MockChainData } from "../src/chain/mock.js";
-import { NearChainData } from "../src/chain/nearChainData.js";
+import { SolanaChainData } from "../src/chain/solanaChainData.js";
 import { MockCustody } from "../src/custody/mock.js";
 
 const NOW = new Date("2026-11-05T12:00:00.000Z");
 
 describe("MockCustody", () => {
   const transfer = (idempotencyKey = "key-1", amount = "2") => ({
-    to: "acme-shop.near",
+    to: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju",
     asset: "wnear",
     amount,
     memo: "verdict-1",
@@ -57,11 +57,11 @@ describe("MockCustody", () => {
 });
 
 describe("MockChainData", () => {
-  const chain = new MockChainData({ "old.near": { ageHours: 48, txCount: 7 } }, () => NOW);
+  const chain = new MockChainData({ "DzPUiXuhUpJoaX1FotgEFjbGqN8Y6TbkBZKoiUo2TZFS": { ageHours: 48, txCount: 7 } }, () => NOW);
 
   it("reports age relative to now, so fixtures don't go stale", async () => {
-    expect(await chain.getAccountFacts("old.near")).toEqual({
-      accountId: "old.near",
+    expect(await chain.getAccountFacts("DzPUiXuhUpJoaX1FotgEFjbGqN8Y6TbkBZKoiUo2TZFS")).toEqual({
+      accountId: "DzPUiXuhUpJoaX1FotgEFjbGqN8Y6TbkBZKoiUo2TZFS",
       available: true,
       exists: true,
       implicit: false,
@@ -71,7 +71,7 @@ describe("MockChainData", () => {
   });
 
   it("treats an unlisted named account as missing", async () => {
-    expect(await chain.getAccountFacts("nobody.near")).toMatchObject({ available: true, exists: false, implicit: false });
+    expect(await chain.getAccountFacts("FkCcsRi4wGGsNuFhJeWHsBByV9Sd9a41vHUYXrLMgAzQ")).toMatchObject({ available: true, exists: false, implicit: false });
   });
 
   it("treats an unlisted 64-hex account as implicit", async () => {
@@ -166,38 +166,61 @@ describe("NearAiContextAnalyzer", () => {
   });
 });
 
-describe("NearChainData", () => {
-  function counting(body: unknown) {
+describe("SolanaChainData", () => {
+  const ADDRESS = "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju";
+  const NOW_SECONDS = Math.floor(Date.now() / 1000);
+
+  function rpc(answers: Record<string, unknown>) {
     let calls = 0;
-    const fetchFn = (async () => {
+    const fetchFn = (async (_url: string, init: RequestInit) => {
       calls += 1;
-      return Response.json(body);
+      const { method } = JSON.parse(String(init.body)) as { method: string };
+      const result = answers[method];
+      return result instanceof Error ? Response.json({ error: { message: result.message } }) : Response.json({ result });
     }) as unknown as typeof fetch;
     return { fetchFn, calls: () => calls };
   }
-  const urls = { rpcUrl: "https://rpc.test", nearblocksUrl: "https://blocks.test" };
 
-  it("caches a clear answer, because the free tier is about 6 calls a minute", async () => {
-    const { fetchFn, calls } = counting({ error: { cause: { name: "UNKNOWN_ACCOUNT" } } });
-    const chain = new NearChainData({ ...urls, fetchFn });
-    await chain.getAccountFacts("missing.near");
-    await chain.getAccountFacts("missing.near");
+  it("reads age and activity from the address's signatures", async () => {
+    const { fetchFn } = rpc({ getSignaturesForAddress: [{ blockTime: NOW_SECONDS - 60 }, { blockTime: NOW_SECONDS - 7200 }] });
+    const facts = await new SolanaChainData({ rpcUrl: "https://rpc.test", fetchFn }).getAccountFacts(ADDRESS);
+    expect(facts).toMatchObject({ available: true, exists: true, implicit: true, txCount: 2 });
+    expect(Date.parse(facts.createdAt as string)).toBe((NOW_SECONDS - 7200) * 1000);
+  });
+
+  it("says an unused address has no history, rather than that it doesn't exist", async () => {
+    const { fetchFn } = rpc({ getSignaturesForAddress: [], getBalance: { value: 0 } });
+    const facts = await new SolanaChainData({ rpcUrl: "https://rpc.test", fetchFn }).getAccountFacts(ADDRESS);
+    expect(facts).toMatchObject({ available: true, exists: false, implicit: true, txCount: 0, createdAt: null });
+  });
+
+  it("doesn't guess an age from a full page: the first 1000 signatures aren't the account's first", async () => {
+    const page = Array.from({ length: 1000 }, () => ({ blockTime: NOW_SECONDS - 60 }));
+    const { fetchFn } = rpc({ getSignaturesForAddress: page });
+    const facts = await new SolanaChainData({ rpcUrl: "https://rpc.test", fetchFn }).getAccountFacts(ADDRESS);
+    expect(facts).toMatchObject({ exists: true, createdAt: null, txCount: 1000 });
+  });
+
+  it("reports RPC trouble as unavailable, and doesn't cache it", async () => {
+    const { fetchFn, calls } = rpc({ getSignaturesForAddress: new Error("down") });
+    const chain = new SolanaChainData({ rpcUrl: "https://rpc.test", fetchFn });
+    expect((await chain.getAccountFacts(ADDRESS)).available).toBe(false);
+    await chain.getAccountFacts(ADDRESS);
+    expect(calls()).toBe(2);
+  });
+
+  it("caches a clear answer", async () => {
+    const { fetchFn, calls } = rpc({ getSignaturesForAddress: [{ blockTime: NOW_SECONDS - 60 }] });
+    const chain = new SolanaChainData({ rpcUrl: "https://rpc.test", fetchFn });
+    await chain.getAccountFacts(ADDRESS);
+    await chain.getAccountFacts(ADDRESS);
     expect(calls()).toBe(1);
   });
 
-  it("doesn't cache a failure, so the next request tries again", async () => {
-    const { fetchFn, calls } = counting({ error: { cause: { name: "INTERNAL_ERROR" } } });
-    const chain = new NearChainData({ ...urls, fetchFn });
-    expect((await chain.getAccountFacts("any.near")).available).toBe(false);
-    await chain.getAccountFacts("any.near");
-    expect(calls()).toBe(2);
-  });
-
-  it("expires what it cached", async () => {
-    const { fetchFn, calls } = counting({ error: { cause: { name: "UNKNOWN_ACCOUNT" } } });
-    const chain = new NearChainData({ ...urls, fetchFn }, -1);
-    await chain.getAccountFacts("missing.near");
-    await chain.getAccountFacts("missing.near");
-    expect(calls()).toBe(2);
+  it("never calls RPC for something that isn't a Solana address", async () => {
+    const { fetchFn, calls } = rpc({});
+    const facts = await new SolanaChainData({ rpcUrl: "https://rpc.test", fetchFn }).getAccountFacts("shop.near");
+    expect(facts.available).toBe(true);
+    expect(calls()).toBe(0);
   });
 });

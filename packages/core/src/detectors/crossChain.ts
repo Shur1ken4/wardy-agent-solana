@@ -2,7 +2,7 @@
 // on. Funds sent across chains to the wrong format are usually gone for good.
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { isEvmChain, isValidNearAccount, looksLikeSolanaAddress } from "../accounts.js";
+import { isEvmChain, isValidNearAccount, isValidSolanaAddress } from "../accounts.js";
 import { makeSignal } from "../config.js";
 import type { Chain, Signal } from "../types.js";
 
@@ -26,11 +26,17 @@ function evmProblem(address: string): string | null {
   return mixedCase && !hasValidEvmChecksum(address) ? "bad_checksum" : null;
 }
 
+function solanaProblem(payee: string): string {
+  if (/^0x[0-9a-fA-F]{40}$/.test(payee)) return "evm_address_on_solana";
+  if (isValidNearAccount(payee) && payee.includes(".")) return "near_account_on_solana";
+  return "not_a_solana_address";
+}
+
 export function crossChainSignals(request: { payee: string; chain: Chain }): Signal[] {
   const { payee, chain } = request;
   let problem: string | null;
   if (chain === "near") problem = isValidNearAccount(payee) ? null : "not_a_near_account";
-  else if (chain === "solana") problem = looksLikeSolanaAddress(payee) ? null : "not_a_solana_address";
+  else if (chain === "solana") problem = isValidSolanaAddress(payee) ? null : solanaProblem(payee);
   else if (isEvmChain(chain)) problem = evmProblem(payee);
   else {
     return [makeSignal("CHAIN_NOT_CHECKED", `Wardy Agent can't check address formats on ${chain}.`, { chain })];

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { WNEAR_ASSET } from "../src/assets.js";
+import { USDC_ASSET } from "../src/assets.js";
 import { AuditLog, verifyAuditLines } from "../src/audit.js";
 import { RequestIdConflictError } from "../src/checker.js";
 import { Ledger } from "../src/ledger.js";
@@ -14,8 +14,8 @@ import { makeRequest, makeSettled, minutesAgo, NOW, OWNER } from "./helpers.js";
 
 const KEY = generateSigningKey();
 const NEW_ACCOUNTS: Record<string, Partial<AccountFacts>> = {
-  "acme-sh0p.near": { createdAt: minutesAgo(120), txCount: 1 },
-  "brand-new.near": { createdAt: minutesAgo(600), txCount: 1 },
+  "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju": { createdAt: minutesAgo(120), txCount: 1 },
+  "5S3PmaxVHtYG9HQbrdRoJ5sqB4vHYFzpxBV1nHi7vD3s": { createdAt: minutesAgo(600), txCount: 1 },
 };
 
 class FakeCustody {
@@ -45,7 +45,7 @@ function harness(options: HarnessOptions = {}) {
   const clock = { now: NOW };
   const holds: HoldNotice[] = [];
   const blocked: string[] = [];
-  // By default the owner has paid acme-shop.near before, so a clean payment to it is ALLOW.
+  // By default the owner has paid EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju before, so a clean payment to it is ALLOW.
   if (options.paid !== false && ledger.knownPayees(OWNER).length === 0) {
     ledger.recordSettled(makeSettled({ amount: "1", settledAt: minutesAgo(60 * 24 * 40) }));
   }
@@ -88,7 +88,7 @@ function clean(overrides: Partial<PaymentRequest> = {}) {
 
 /** A first payment to an old account: HOLD, because the owner asked to approve new payees. */
 function newPayee(overrides: Partial<PaymentRequest> = {}) {
-  return makeRequest({ payee: "old-but-new-to-you.near", amount: "2", ...overrides });
+  return makeRequest({ payee: "28pTwsJg7vYwwJqrGaRowLWnUhEKykUUfkRSbyvg9k4H", amount: "2", ...overrides });
 }
 
 async function expectRefusal(promise: Promise<unknown>, status: number, code: string) {
@@ -108,7 +108,7 @@ describe("ALLOW", () => {
     expect(verdict.decision).toBe("ALLOW");
     expect(verdict.execution).toEqual({ status: "executed", provider: "fake", txHash: "tx-1" });
     expect(custody.transfers).toEqual([
-      { to: "acme-shop.near", asset: WNEAR_ASSET, amount: "2", memo: verdict.verdictId, idempotencyKey: request.requestId },
+      { to: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", asset: USDC_ASSET, amount: "2", memo: verdict.verdictId, idempotencyKey: request.requestId },
     ]);
   });
 
@@ -148,7 +148,7 @@ describe("the double-payment race", () => {
 
   it("parallel payments can't sneak past the daily budget", async () => {
     const { service, custody } = harness({ policy: { dailyBudget: "5" } });
-    const results = await Promise.all(Array.from({ length: 5 }, (_, index) => service.pay(clean({ amount: "2", invoiceId: `B-${index}`, payee: "acme-shop.near" }))));
+    const results = await Promise.all(Array.from({ length: 5 }, (_, index) => service.pay(clean({ amount: "2", invoiceId: `B-${index}`, payee: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju" }))));
     const paid = results.filter((verdict) => verdict.execution?.status === "executed");
     expect(paid.length).toBeLessThanOrEqual(2);
     expect(custody.transfers.length).toBe(paid.length);
@@ -170,7 +170,7 @@ describe("the double-payment race", () => {
     await failing;
     custody.behaviour = () => ({ status: "executed", provider: "fake", txHash: "tx-2" });
     expect(await invalid).toBe("refused");
-    expect((await service.pay(clean({ invoiceId: "F-2", amount: "2", payee: "acme-shop.near" }))).execution?.status).toBe("executed");
+    expect((await service.pay(clean({ invoiceId: "F-2", amount: "2", payee: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju" }))).execution?.status).toBe("executed");
   });
 });
 
@@ -232,7 +232,7 @@ describe("when custody goes wrong", () => {
 describe("BLOCK", () => {
   it("refuses, moves nothing, and tells the Network hook", async () => {
     const { service, custody, blocked, holds } = harness();
-    const verdict = await service.pay(makeRequest({ payee: "acme-sh0p.near" }));
+    const verdict = await service.pay(makeRequest({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju" }));
     expect(verdict.decision).toBe("BLOCK");
     expect(verdict.execution?.status).toBe("refused");
     expect(custody.transfers).toEqual([]);
@@ -242,7 +242,7 @@ describe("BLOCK", () => {
 
   it("replaying a BLOCK doesn't tell the hook twice", async () => {
     const { service, blocked } = harness();
-    const request = makeRequest({ payee: "acme-sh0p.near" });
+    const request = makeRequest({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju" });
     await service.pay(request);
     await service.pay(request);
     expect(blocked).toHaveLength(1);
@@ -331,8 +331,8 @@ describe("HOLD", () => {
 
   it("a token for one payment can't approve another", async () => {
     const { service, custody, holds, tokenOf } = harness();
-    const first = await service.pay(newPayee({ payee: "first-new.near" }));
-    const second = await service.pay(newPayee({ payee: "second-new.near" }));
+    const first = await service.pay(newPayee({ payee: "BheAp4DmKqwdtt4kHBWtArQRvfRcaeUwp1sc1rFKKdFJ" }));
+    const second = await service.pay(newPayee({ payee: "9NTuJfQY6kX2LKrUPpDvVvHb86MjignHgCVD7Ag9bYFK" }));
     expect(first.decision).toBe("HOLD");
     await expectRefusal(service.decideHold(second.verdictId, "approve", tokenOf(holds[0])), 401, "invalid_token");
     expect(custody.transfers).toEqual([]);
@@ -396,7 +396,7 @@ describe("HOLD", () => {
   it("re-checks the hard limits on approval: the budget may be gone by then", async () => {
     const { service, custody, holds, tokenOf, ledger } = harness({ policy: { dailyBudget: "3" } });
     const held = await service.pay(newPayee());
-    ledger.recordSettled(makeSettled({ amount: "2", settledAt: NOW.toISOString(), payee: "other.near" }));
+    ledger.recordSettled(makeSettled({ amount: "2", settledAt: NOW.toISOString(), payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" }));
     const verdict = await service.decideHold(held.verdictId, "approve", tokenOf(holds[0]));
     expect(verdict.execution).toMatchObject({ status: "refused", note: expect.stringContaining("budget") });
     expect(custody.transfers).toEqual([]);
@@ -466,7 +466,7 @@ describe("freeze", () => {
 describe("who can pay", () => {
   it("refuses any owner but the one this instance spends for", async () => {
     const { service, custody } = harness();
-    await expectRefusal(service.pay(clean({ ownerId: "someone-else.near" })), 403, "unknown_owner");
+    await expectRefusal(service.pay(clean({ ownerId: "4tXrQsQ4tCSzixYEKiTKS44m4NofGf3mjKTp3g3wzHH6" })), 403, "unknown_owner");
     expect(custody.transfers).toEqual([]);
   });
 
@@ -498,7 +498,7 @@ describe("check", () => {
 
   it("a BLOCK from a check doesn't reach the Network hook", async () => {
     const { service, blocked } = harness();
-    await service.check(makeRequest({ payee: "acme-sh0p.near" }));
+    await service.check(makeRequest({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju" }));
     expect(blocked).toEqual([]);
   });
 
@@ -512,15 +512,15 @@ describe("check", () => {
 
   it("asking repeatedly doesn't look like a split-payment attack", async () => {
     const { service } = harness();
-    for (let index = 0; index < 5; index += 1) await service.check(newPayee({ payee: "brand-new.near" }));
-    const verdict = await service.pay(newPayee({ payee: "brand-new.near" }));
+    for (let index = 0; index < 5; index += 1) await service.check(newPayee({ payee: "5S3PmaxVHtYG9HQbrdRoJ5sqB4vHYFzpxBV1nHi7vD3s" }));
+    const verdict = await service.pay(newPayee({ payee: "5S3PmaxVHtYG9HQbrdRoJ5sqB4vHYFzpxBV1nHi7vD3s" }));
     expect(verdict.signals.map((signal) => signal.code)).not.toContain("VELOCITY_NEW_PAYEE");
   });
 
   it("another owner's check doesn't get this owner's limits, freeze or history", async () => {
     const { service } = harness({ policy: { maxPerPayment: "1" } });
     service.freeze();
-    const verdict = await service.check(makeRequest({ ownerId: "someone-else.near", payee: "old-account.near", amount: "500" }));
+    const verdict = await service.check(makeRequest({ ownerId: "4tXrQsQ4tCSzixYEKiTKS44m4NofGf3mjKTp3g3wzHH6", payee: "qmYafr3JgXPBTGZ2dUgHtsPjHyfQg8DD4J3h2G5BiDf", amount: "500" }));
     expect(verdict.decision).toBe("ALLOW");
     expect(verdict.signals.filter((signal) => signal.detector === "policy")).toEqual([]);
   });
@@ -531,17 +531,17 @@ describe("stats", () => {
     const { service, holds, tokenOf } = harness();
     expect(service.stats()).toMatchObject({ checkedToday: 0, blockedToday: 0, heldNow: 0, saved: [], checksForOthers: 0 });
     await service.pay(clean());
-    await service.pay(makeRequest({ payee: "acme-sh0p.near", amount: "2" })); // An attack: saved.
+    await service.pay(makeRequest({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", amount: "2" })); // An attack: saved.
     await service.pay(clean({ amount: "9", invoiceId: "BIG" })); // Over a limit, with no other red flag: not a scam.
     const held = await service.pay(newPayee({ amount: "1.5" }));
-    await service.check(makeRequest({ ownerId: "someone-else.near", payee: "old-account.near" }));
+    await service.check(makeRequest({ ownerId: "4tXrQsQ4tCSzixYEKiTKS44m4NofGf3mjKTp3g3wzHH6", payee: "qmYafr3JgXPBTGZ2dUgHtsPjHyfQg8DD4J3h2G5BiDf" }));
     expect(service.stats()).toMatchObject({
       checkedToday: 5,
       blockedToday: 2,
       heldNow: 1,
       paidToday: 1,
       checksForOthers: 1,
-      saved: [{ asset: WNEAR_ASSET, amount: "2" }],
+      saved: [{ asset: USDC_ASSET, amount: "2" }],
     });
     await service.decideHold(held.verdictId, "approve", tokenOf(holds[0]));
     expect(service.stats().heldNow).toBe(0);
@@ -567,7 +567,7 @@ describe("signatures after a payment", () => {
     const verdict = await service.pay(clean());
     expect(verdict.execution?.status).toBe("executed");
     expect(await service.verify(verdict)).toBe(true);
-    expect(await service.verify({ ...verdict, payee: "attacker.near" })).toBe(false);
+    expect(await service.verify({ ...verdict, payee: "FFRgpqghPJMsW5DzgpcKaccK6z5RVVbGorFteLfNVADw" })).toBe(false);
   });
 });
 

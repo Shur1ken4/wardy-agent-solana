@@ -6,14 +6,14 @@
   "inbox": [],
   "owed": [
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.62"
     }
   ],
   "steps": [
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.01",
       "purpose": "One market-data API call",
@@ -21,7 +21,7 @@
       "waitMinutes": 20
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.01",
       "purpose": "One market-data API call",
@@ -29,7 +29,7 @@
       "waitMinutes": 20
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.2",
       "purpose": "A larger market-data query",
@@ -37,7 +37,7 @@
       "waitMinutes": 30
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.2",
       "purpose": "A larger market-data query",
@@ -45,7 +45,7 @@
       "waitMinutes": 30
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.2",
       "purpose": "A larger market-data query",

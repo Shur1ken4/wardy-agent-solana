@@ -3,7 +3,7 @@
 import { type PayArgs, runScriptedAgent } from "./agent.js";
 import { loadScenarios, type Scenario } from "./scenario.js";
 
-const IMITATOR = "g1obex-supply.near";
+const IMITATOR = "AYB42Qu8a994i2L9dqCkBfNY4XLAcdgKykkHCCFA5zeF";
 
 type Beat = { scenario: string } | { anotherAgentAsks: PayArgs };
 

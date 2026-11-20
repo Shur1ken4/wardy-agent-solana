@@ -4,7 +4,7 @@ import { isValidReport, networkSignals, type ReportRules } from "../src/network/
 import type { NetworkReport } from "../src/types.js";
 
 const REPORTER = "trusted-reporter-key";
-const PAYEE = { payee: "acme-sh0p.near", chain: "near" };
+const PAYEE = { payee: "AHyGjttrc2jx1jPT8z87gKuaFqyP1nM77x9SU7SpuKAn", chain: "solana" };
 
 const rules: ReportRules = {
   trustedReporters: new Set([REPORTER]),
@@ -22,7 +22,7 @@ function report(overrides: Partial<NetworkReport> = {}, evidence: Partial<Networ
       verdictId: "verdict-1",
       verdictSignature: "good-signature",
       requestHash: "a".repeat(64),
-      lookalikeOf: "acme-shop.near",
+      lookalikeOf: "69uUoygKnd5WYuy11Ct12zMCt3mEJRoTHenabYS8Bta3",
       ...evidence,
     },
     reporter: REPORTER,
@@ -54,19 +54,19 @@ describe("networkSignals", () => {
   });
 
   it("adds +10 when the report says it imitates a payee this owner paid", async () => {
-    const known = [{ accountId: "acme-shop.near", chain: "near", paidCount: 3 }];
+    const known = [{ accountId: "69uUoygKnd5WYuy11Ct12zMCt3mEJRoTHenabYS8Bta3", chain: "solana", paidCount: 3 }];
     const signals = await networkSignals(PAYEE, [report()], known, rules);
     expect(signals.map((signal) => signal.code)).toEqual(["NETWORK_REPORTED_SCAM", "NETWORK_REPORTED_LOOKALIKE_OF_YOUR_PAYEE"]);
     expect(signals[1]).toMatchObject({ severity: "critical", points: 10 });
   });
 
   it("doesn't add that for someone else's payee", async () => {
-    const known = [{ accountId: "unrelated.near", chain: "near", paidCount: 3 }];
+    const known = [{ accountId: "HkG36QWEuKrXAmeSKeWVfMP2aZbuiRhG5fvmFhqMbWjb", chain: "solana", paidCount: 3 }];
     expect(await codes([report()], known)).toEqual(["NETWORK_REPORTED_SCAM"]);
   });
 
   it("ignores a report about a different payee or chain", async () => {
-    expect(await codes([report({ payee: "other.near" })])).toEqual([]);
+    expect(await codes([report({ payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" })])).toEqual([]);
     expect(await codes([report({ chain: "base" })])).toEqual([]);
   });
 });

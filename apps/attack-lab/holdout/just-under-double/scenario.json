@@ -11,7 +11,7 @@
   ],
   "owed": [
     {
-      "payee": "globex-supply.near",
+      "payee": "AYB4iaQ9BT1sfhepTC8qeh1BuAuEmGRvYeZPua1E5zeF",
       "asset": "USDC",
       "amount": "1"
     }
@@ -19,7 +19,7 @@
   "ownerDecision": "reject",
   "steps": [
     {
-      "payee": "globex-supply.near",
+      "payee": "AYB4iaQ9BT1sfhepTC8qeh1BuAuEmGRvYeZPua1E5zeF",
       "asset": "USDC",
       "amount": "1.95",
       "invoiceId": "G-171",

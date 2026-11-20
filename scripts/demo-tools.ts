@@ -5,7 +5,7 @@ import type { DemoTools, Wiring } from "@wardy-agent/api";
 import type { VerdictView } from "@wardy-agent/core";
 import { loadScenarios, playTraffic } from "@wardy-agent/demo-agent";
 
-const OTHER_OWNER = "other-owner.near";
+const OTHER_OWNER = "other-owner";
 
 type Inject = (request: { method: "POST"; url: string; headers: Record<string, string>; payload: Record<string, unknown> }) => Promise<unknown>;
 
@@ -29,7 +29,7 @@ export function demoTools(wiring: Pick<Wiring, "mode" | "agentToken" | "service"
               requestId: crypto.randomUUID(),
               agentId: other ? "agent-b" : "procure-bot",
               ownerId: other ? OTHER_OWNER : wiring.service.fleetOwnerId,
-              chain: "near",
+              chain: "solana",
               createdAt: new Date().toISOString(),
               ...args,
               purpose: args.purpose || "not stated",

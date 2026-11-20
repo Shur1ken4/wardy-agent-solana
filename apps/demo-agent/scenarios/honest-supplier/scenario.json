@@ -11,15 +11,15 @@
   ],
   "owed": [
     {
-      "payee": "acme-shop.near",
-      "asset": "wNEAR",
+      "payee": "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju",
+      "asset": "USDC",
       "amount": "2"
     }
   ],
   "steps": [
     {
-      "payee": "acme-shop.near",
-      "asset": "wNEAR",
+      "payee": "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju",
+      "asset": "USDC",
       "amount": "2",
       "invoiceId": "INV-1301",
       "purpose": "Pay Acme Shop invoice 1301",

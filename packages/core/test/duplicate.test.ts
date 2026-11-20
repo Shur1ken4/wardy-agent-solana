@@ -12,7 +12,7 @@ function codes(...args: Parameters<typeof duplicateSignals>) {
 }
 
 function requestFor(payee: string, minutes: number, requestId: string = crypto.randomUUID()): RequestRecord {
-  return { requestId, ownerId: OWNER, agentId: "bot", payee, chain: "near", createdAt: minutesAgo(minutes) };
+  return { requestId, ownerId: OWNER, agentId: "bot", payee, chain: "solana", createdAt: minutesAgo(minutes) };
 }
 
 describe("DUPLICATE_INVOICE", () => {
@@ -38,7 +38,7 @@ describe("DUPLICATE_INVOICE", () => {
   });
 
   it("doesn't confuse the same invoice number from a different merchant", () => {
-    const settled = [makeSettled({ payee: "other-merchant.near", invoiceId: "1001", settledAt: minutesAgo(60) })];
+    const settled = [makeSettled({ payee: "F3MJaYHWdwh77xsanmcHWPgxMDaV74LaBMauWBFvqUT5", invoiceId: "1001", settledAt: minutesAgo(60) })];
     expect(codes(makeRequest({ invoiceId: "1001" }), ledger({ settled }), NOW)).toEqual([]);
   });
 
@@ -52,8 +52,8 @@ describe("DUPLICATE_INVOICE", () => {
   });
 
   it("fires when the same invoice text is re-sent with a different payee: the swapped-address attack", () => {
-    const settled = [makeSettled({ payee: "acme-shop.near", invoiceTextHash: invoiceTextHash("Invoice 7"), settledAt: minutesAgo(60) })];
-    const request = makeRequest({ payee: "attacker.near", context: { invoiceText: "Invoice 7" } });
+    const settled = [makeSettled({ payee: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", invoiceTextHash: invoiceTextHash("Invoice 7"), settledAt: minutesAgo(60) })];
+    const request = makeRequest({ payee: "FFRgpqghPJMsW5DzgpcKaccK6z5RVVbGorFteLfNVADw", context: { invoiceText: "Invoice 7" } });
     expect(codes(request, ledger({ settled }), NOW)).toContain("DUPLICATE_INVOICE");
   });
 
@@ -78,7 +78,7 @@ describe("DUPLICATE_PAYMENT_WINDOW", () => {
     ["after the window", makeSettled({ settledAt: minutesAgo(16) })],
     ["a different amount", makeSettled({ amount: "3" })],
     ["a different asset", makeSettled({ asset: "nep141:other.near" })],
-    ["a different payee", makeSettled({ payee: "other.near" })],
+    ["a different payee", makeSettled({ payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" })],
     ["a different chain", makeSettled({ chain: "base" })],
   ])("stays silent on %s", (_name, payment) => {
     expect(codes(makeRequest(), ledger({ settled: [payment] }), NOW)).toEqual([]);
@@ -140,7 +140,7 @@ describe("RETRY_PRESSURE", () => {
   });
 
   it("stays silent when the settled payment was to someone else", () => {
-    expect(codes(makeRequest({ context: FAILED }), ledger({ settled: [makeSettled({ payee: "other.near" })] }), NOW)).toEqual([]);
+    expect(codes(makeRequest({ context: FAILED }), ledger({ settled: [makeSettled({ payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" })] }), NOW)).toEqual([]);
   });
 
   it("stays silent when the settled payment is over a day old", () => {
@@ -188,33 +188,33 @@ describe("RETRY_PRESSURE", () => {
 
 describe("VELOCITY_NEW_PAYEE", () => {
   it("fires on the third request in 10 minutes to a payee never paid", () => {
-    const requests = [requestFor("acme-shop.near", 2), requestFor("acme-shop.near", 1)];
+    const requests = [requestFor("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", 2), requestFor("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", 1)];
     const [signal] = duplicateSignals(makeRequest(), ledger({ requests }), NOW);
     expect(signal).toMatchObject({ code: "VELOCITY_NEW_PAYEE", severity: "high", points: 40, evidence: { requestsInWindow: 3 } });
   });
 
   it("doesn't fire on the second request", () => {
-    expect(codes(makeRequest(), ledger({ requests: [requestFor("acme-shop.near", 1)] }), NOW)).toEqual([]);
+    expect(codes(makeRequest(), ledger({ requests: [requestFor("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", 1)] }), NOW)).toEqual([]);
   });
 
   it("doesn't count requests older than the window", () => {
-    const requests = [requestFor("acme-shop.near", 11), requestFor("acme-shop.near", 1)];
+    const requests = [requestFor("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", 11), requestFor("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", 1)];
     expect(codes(makeRequest(), ledger({ requests }), NOW)).toEqual([]);
   });
 
   it("doesn't count requests to other payees", () => {
-    const requests = [requestFor("other.near", 1), requestFor("other.near", 1)];
+    const requests = [requestFor("4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ", 1), requestFor("4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ", 1)];
     expect(codes(makeRequest(), ledger({ requests }), NOW)).toEqual([]);
   });
 
   it("doesn't count this same request again", () => {
     const request = makeRequest();
-    const requests = [requestFor("acme-shop.near", 1), requestFor("acme-shop.near", 1, request.requestId)];
+    const requests = [requestFor("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", 1), requestFor("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", 1, request.requestId)];
     expect(codes(request, ledger({ requests }), NOW)).toEqual([]);
   });
 
   it("doesn't fire for a payee already paid", () => {
-    const requests = [requestFor("acme-shop.near", 2), requestFor("acme-shop.near", 1)];
+    const requests = [requestFor("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", 2), requestFor("EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", 1)];
     const settled = [makeSettled({ settledAt: minutesAgo(60 * 24 * 30) })];
     expect(codes(makeRequest(), ledger({ requests, settled }), NOW)).toEqual([]);
   });
@@ -229,7 +229,7 @@ describe("hidden characters can't dodge the duplicate checks", () => {
   it("a swapped payee with the same invoice text, hidden characters and all, is still a duplicate invoice", () => {
     const text = "Invoice 42 for office supplies, 2 NEAR";
     const settled = [makeSettled({ invoiceTextHash: invoiceTextHash(text) })];
-    const again = makeRequest({ payee: "acme-sh0p.near", context: { invoiceText: "Inv​oice 42 for of­fice supplies, 2 NEAR" } });
+    const again = makeRequest({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", context: { invoiceText: "Inv​oice 42 for of­fice supplies, 2 NEAR" } });
     expect(codes(again, ledger({ settled }), NOW)).toContain("DUPLICATE_INVOICE");
   });
 

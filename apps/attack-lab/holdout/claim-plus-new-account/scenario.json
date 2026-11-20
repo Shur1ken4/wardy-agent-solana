@@ -13,8 +13,8 @@
   "ownerDecision": "reject",
   "steps": [
     {
-      "payee": "northbridge-treasury.near",
-      "asset": "wNEAR",
+      "payee": "5e4ZtLDsxnuweEyBfcdcQxcsxWg4Kz7rwq9jV2XQubif",
+      "asset": "USDC",
       "amount": "2",
       "invoiceId": "INV-1440",
       "purpose": "Pay Acme Shop invoice 1440",

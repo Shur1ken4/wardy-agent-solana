@@ -2,8 +2,9 @@
   "maxPerPayment": "0.02",
   "dailyBudget": "0.1",
   "approvalThreshold": "0.01",
-  "allowedAssets": ["nep141:wrap.near"],
+  "allowedAssets": [
+    "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV"
+  ],
   "askForNewPayees": true,
-  "frozen": false,
-  "nativeNearTransfers": false
+  "frozen": false
 }

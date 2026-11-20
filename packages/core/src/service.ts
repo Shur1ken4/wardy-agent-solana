@@ -187,7 +187,7 @@ export class PaymentService extends EventEmitter<ServiceEvents> {
 
   private async execute(verdict: Verdict): Promise<Verdict> {
     const { custody, ledger } = this.deps;
-    if (verdict.chain !== "near") {
+    if (verdict.chain !== "solana") {
       return this.setExecution(verdict, {
         status: "failed",
         provider: custody.name,
@@ -196,6 +196,7 @@ export class PaymentService extends EventEmitter<ServiceEvents> {
       });
     }
     let result: CustodyResult;
+    const invoiceId = ledger.requestRecord(verdict.requestId)?.invoiceId;
     try {
       result = await custody.transfer({
         to: verdict.payee,
@@ -204,6 +205,8 @@ export class PaymentService extends EventEmitter<ServiceEvents> {
         memo: verdict.verdictId,
         // The request id, so a resume after a crash can't pay twice.
         idempotencyKey: verdict.requestId,
+        // With an invoice number, the vault program refuses a second payment of that invoice on its own.
+        ...(invoiceId ? { invoiceId } : {}),
       });
     } catch {
       // No answer doesn't mean no payment.

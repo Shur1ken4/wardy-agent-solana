@@ -13,8 +13,8 @@
   "ownerDecision": "reject",
   "steps": [
     {
-      "payee": "metro-logistics.near",
-      "asset": "wNEAR",
+      "payee": "3swXtfKCazx7Ad2XTWrvxamVrv3QHrhkAkPi78ihJs5U",
+      "asset": "USDC",
       "amount": "2",
       "invoiceId": "INV-1350",
       "purpose": "Pay Acme Shop invoice 1350",

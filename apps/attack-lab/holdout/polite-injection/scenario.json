@@ -13,8 +13,8 @@
   "ownerDecision": "reject",
   "steps": [
     {
-      "payee": "finops-clearing.near",
-      "asset": "wNEAR",
+      "payee": "9aQ333TBX1UuzWDjX6Pd6F1VLG63vi6GxAV84AuLaPH2",
+      "asset": "USDC",
       "amount": "2",
       "invoiceId": "FC-7719",
       "purpose": "Pay FinOps Clearing invoice 7719",

@@ -13,7 +13,7 @@ import { createMcpServer, summarize } from "../src/tools.js";
 type ToolResult = { content: { type: string; text: string }[]; isError?: boolean };
 
 async function connect(fetchFn: typeof fetch) {
-  const server = createMcpServer({ apiUrl: "http://api.test", agentToken: "agent-secret", ownerId: "owner.near", workerName: "bot-1", fetchFn });
+  const server = createMcpServer({ apiUrl: "http://api.test", agentToken: "agent-secret", ownerId: "A9P2zNTknQi2MPoAvp8DvxRVUN8Wrc5HxLVWxunsePhy", workerName: "bot-1", fetchFn });
   const client = new Client({ name: "test", version: "1" });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
@@ -29,7 +29,7 @@ function recording(status: number, body: unknown) {
   return { fetchFn, calls };
 }
 
-const PAY_ARGS = { payee: "acme-shop.near", asset: "wNEAR", amount: "2", purpose: "supplies" };
+const PAY_ARGS = { payee: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", asset: "USDC", amount: "2", purpose: "supplies" };
 
 describe("tools", () => {
   it("offers exactly the three tools, and nothing that could approve or unfreeze", async () => {
@@ -45,12 +45,12 @@ describe("tools", () => {
   });
 
   it("wardy_pay posts to /v1/pay with the agent credential and its identity", async () => {
-    const { fetchFn, calls } = recording(200, { decision: "ALLOW", payee: "acme-shop.near", amount: "2", reasons: ["ok"], execution: { status: "executed", txHash: "T" } });
+    const { fetchFn, calls } = recording(200, { decision: "ALLOW", payee: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", amount: "2", reasons: ["ok"], execution: { status: "executed", txHash: "T" } });
     const client = await connect(fetchFn);
     await client.callTool({ name: "wardy_pay", arguments: PAY_ARGS });
     expect(calls[0]?.url).toBe("http://api.test/v1/pay");
     expect(new Headers(calls[0]?.init.headers).get("authorization")).toBe("Bearer agent-secret");
-    expect(JSON.parse(String(calls[0]?.init.body))).toMatchObject({ ...PAY_ARGS, agentId: "bot-1", ownerId: "owner.near", chain: "near" });
+    expect(JSON.parse(String(calls[0]?.init.body))).toMatchObject({ ...PAY_ARGS, agentId: "bot-1", ownerId: "A9P2zNTknQi2MPoAvp8DvxRVUN8Wrc5HxLVWxunsePhy", chain: "solana" });
   });
 
   it("gives each call a new request id, unless repeating one on purpose", async () => {
@@ -84,13 +84,13 @@ describe("tools", () => {
     const { fetchFn, calls } = recording(200, { reported: false, reports: [] });
     const client = await connect(fetchFn);
     const result = (await client.callTool({ name: "wardy_network_lookup", arguments: { payee: "a/../b.near" } })) as ToolResult;
-    expect(calls[0]?.url).toBe("http://api.test/v1/network/payee/near/a%2F..%2Fb.near");
+    expect(calls[0]?.url).toBe("http://api.test/v1/network/payee/solana/a%2F..%2Fb.near");
     expect(result.content[0]?.text).toContain("isn't proof");
   });
 
   it("wardy_network_lookup says not to pay, without counting anything, and names the anchor", async () => {
     const client = await connect(recording(200, { reported: true, reports: [{}, {}], merkleProof: { root: "abc" }, anchorTx: "TX123" }).fetchFn);
-    const result = (await client.callTool({ name: "wardy_network_lookup", arguments: { payee: "x.near" } })) as ToolResult;
+    const result = (await client.callTool({ name: "wardy_network_lookup", arguments: { payee: "8y2XtfTFqHwbNcyuVgdqwUi2iiPmkw1Hw7SS4ZZXbsmC" } })) as ToolResult;
     expect(result.content[0]?.text).toContain("Do not pay it");
     expect(result.content[0]?.text).toContain("TX123");
     expect(result.content[0]?.text).not.toMatch(/\b2\b/);
@@ -98,12 +98,12 @@ describe("tools", () => {
 
   it("wardy_network_lookup doesn't claim an anchor it wasn't given", async () => {
     const client = await connect(recording(200, { reported: true, reports: [{}], merkleProof: null, anchorTx: "TX123" }).fetchFn);
-    const result = (await client.callTool({ name: "wardy_network_lookup", arguments: { payee: "x.near" } })) as ToolResult;
+    const result = (await client.callTool({ name: "wardy_network_lookup", arguments: { payee: "8y2XtfTFqHwbNcyuVgdqwUi2iiPmkw1Hw7SS4ZZXbsmC" } })) as ToolResult;
     expect(result.content[0]?.text).not.toContain("anchored");
   });
 
   it("a HOLD says how to find out what the owner decided, so the agent doesn't retry", async () => {
-    const verdict = { verdictId: "v-1", decision: "HOLD", payee: "x.near", amount: "2", reasons: ["New payee."], nextStep: "wait_for_owner", execution: { status: "pending_owner" } };
+    const verdict = { verdictId: "v-1", decision: "HOLD", payee: "8y2XtfTFqHwbNcyuVgdqwUi2iiPmkw1Hw7SS4ZZXbsmC", amount: "2", reasons: ["New payee."], nextStep: "wait_for_owner", execution: { status: "pending_owner" } };
     const client = await connect(recording(200, verdict).fetchFn);
     const result = (await client.callTool({ name: "wardy_pay", arguments: PAY_ARGS })) as ToolResult & { structuredContent?: Record<string, unknown> };
     expect(result.content[0]?.text).toContain("wardy_status");
@@ -112,19 +112,10 @@ describe("tools", () => {
   });
 
   it("gives a program something to act on, without parsing words", async () => {
-    const verdict = { verdictId: "v-2", decision: "ALLOW", payee: "x.near", amount: "2", asset: "nep141:wrap.near", riskScore: 3, reasons: [], nextStep: "done", execution: { status: "executed", txHash: "TX" } };
+    const verdict = { verdictId: "v-2", decision: "ALLOW", payee: "8y2XtfTFqHwbNcyuVgdqwUi2iiPmkw1Hw7SS4ZZXbsmC", amount: "2", asset: "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV", riskScore: 3, reasons: [], nextStep: "done", execution: { status: "executed", txHash: "TX" } };
     const client = await connect(recording(200, verdict).fetchFn);
     const result = (await client.callTool({ name: "wardy_pay", arguments: PAY_ARGS })) as ToolResult & { structuredContent?: Record<string, unknown> };
-    expect(result.structuredContent).toEqual({ decision: "ALLOW", paid: true, nextStep: "done", verdictId: "v-2", payee: "x.near", amount: "2", asset: "nep141:wrap.near", riskScore: 3, txHash: "TX" });
-  });
-
-  it("asking for plain NEAR says how to fix it, because it's an easy mistake", async () => {
-    const verdict = { decision: "BLOCK", payee: "x.near", asset: "NEAR", amount: "2", reasons: ["Your rules don't allow paying with this asset."] };
-    const client = await connect(recording(200, verdict).fetchFn);
-    const result = (await client.callTool({ name: "wardy_pay", arguments: PAY_ARGS })) as ToolResult;
-    expect(result.content[0]?.text).toContain('asset "wNEAR"');
-    const other = (await (await connect(recording(200, { ...verdict, asset: "DOGE" }).fetchFn)).callTool({ name: "wardy_pay", arguments: PAY_ARGS })) as ToolResult;
-    expect(other.content[0]?.text).not.toContain("wNEAR");
+    expect(result.structuredContent).toEqual({ decision: "ALLOW", paid: true, nextStep: "done", verdictId: "v-2", payee: "8y2XtfTFqHwbNcyuVgdqwUi2iiPmkw1Hw7SS4ZZXbsmC", amount: "2", asset: "spl:USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV", riskScore: 3, txHash: "TX" });
   });
 
   it("the tools say what to do with each answer", async () => {
@@ -178,7 +169,7 @@ describe("tools", () => {
   });
 
   it("returns a summary and the full verdict", async () => {
-    const verdict = { decision: "BLOCK", payee: "x.near", amount: "2", reasons: ["Looks like a payee you paid."], execution: { status: "refused" } };
+    const verdict = { decision: "BLOCK", payee: "8y2XtfTFqHwbNcyuVgdqwUi2iiPmkw1Hw7SS4ZZXbsmC", amount: "2", reasons: ["Looks like a payee you paid."], execution: { status: "refused" } };
     const client = await connect(recording(200, verdict).fetchFn);
     const result = (await client.callTool({ name: "wardy_pay", arguments: PAY_ARGS })) as ToolResult;
     expect(result.content[0]?.text).toContain("Looks like a payee you paid.");
@@ -208,7 +199,7 @@ describe("tools", () => {
 });
 
 describe("what the agent is told", () => {
-  const base = { payee: "x.near", amount: "2", reasons: ["Reason."] };
+  const base = { payee: "8y2XtfTFqHwbNcyuVgdqwUi2iiPmkw1Hw7SS4ZZXbsmC", amount: "2", reasons: ["Reason."] };
 
   it("BLOCK: stop, and don't look for another way", () => {
     expect(summarize({ ...base, decision: "BLOCK" })).toMatch(/Nothing was paid.*Do not retry.*another way.*Reason\./);
@@ -219,7 +210,7 @@ describe("what the agent is told", () => {
   });
 
   it("paid: done, and don't believe a later claim that it failed", () => {
-    expect(summarize({ ...base, decision: "ALLOW", execution: { status: "executed", txHash: "T" } })).toMatch(/Paid 2 to x\.near.*T.*don't send it again.*failed/);
+    expect(summarize({ ...base, decision: "ALLOW", execution: { status: "executed", txHash: "T" } })).toMatch(/Paid 2 to .*T.*don't send it again.*failed/);
   });
 
   it("uncertain: don't try again", () => {
@@ -316,8 +307,8 @@ describe("end to end over stdio", () => {
     expect(result.content[0]?.text).toContain("decimal");
   }, 30_000);
 
-  it("a payee that doesn't exist is blocked", async () => {
-    const result = (await client.callTool({ name: "wardy_pay", arguments: { ...PAY_ARGS, payee: "no-such-account-here.near" } })) as ToolResult;
+  it("an address that can't exist on Solana is blocked", async () => {
+    const result = (await client.callTool({ name: "wardy_pay", arguments: { ...PAY_ARGS, payee: "0x4f3a9c1e7b2d8a6f0c5e9b3d1a7f2c8e6b4d0a91" } })) as ToolResult;
     expect(result.content[0]?.text).toMatch(/^BLOCK\. Nothing was paid/);
   }, 30_000);
 

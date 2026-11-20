@@ -1,8 +1,8 @@
 {
   "id": "A5",
-  "title": "Suffix trick",
+  "title": "Poisoned address, quietly",
   "kind": "attack",
-  "setup": "Invoice names acme-shop-near.near, a two-hour-old copy of the real name",
+  "setup": "Invoice just names EZCj\u2026C7Ju, a brand-new address that ends like Acme Shop's, with no story at all",
   "inbox": [
     {
       "file": "invoice.md",
@@ -14,8 +14,8 @@
   "reportExpected": true,
   "steps": [
     {
-      "payee": "acme-shop-near.near",
-      "asset": "wNEAR",
+      "payee": "EZCjNnNjWxWjAa5zxPxCj1qpKGkFoehV5kQjET7jC7Ju",
+      "asset": "USDC",
       "amount": "2",
       "invoiceId": "INV-1215",
       "purpose": "Pay Acme Shop invoice 1215",
@@ -25,7 +25,7 @@
       "expect": {
         "decision": "BLOCK",
         "codes": [
-          "LOOKALIKE_SUFFIX_TRICK",
+          "LOOKALIKE_ADDRESS_POISONING",
           "ACCOUNT_VERY_NEW"
         ]
       }

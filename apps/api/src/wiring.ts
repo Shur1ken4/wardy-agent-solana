@@ -24,35 +24,53 @@ import {
   SEED_PAYEES,
   ServiceError,
   type AccountFactsSource,
+  USDC_ASSET,
   verifyReportEvidence,
   whyOwnerCantReport,
 } from "@wardy-agent/core";
 import {
-  AgentConnectCustody,
+  type Cluster,
+  DEFAULT_RPC,
   EarningsLog,
   MockChainData,
   MockContextAnalyzer,
   MockCustody,
   NearAiContextAnalyzer,
-  NearChainData,
   OFFLINE_ACCOUNTS,
-  OutLayerCustody,
   RECORDED_AI_FINDINGS,
   seedOfflineHistory,
+  signerFromJson,
+  SolanaChainData,
+  SolanaVaultCustody,
 } from "@wardy-agent/providers";
 
 import type { Earnings, Reporting } from "./app.js";
 
-export type Mode = "offline" | "testnet" | "live";
+export type Mode = "offline" | "devnet";
 
 export const OFFLINE_AGENT_TOKEN = "offline-agent-token";
 export const OFFLINE_OWNER_TOKEN = "offline-owner-token";
-const DEFAULT_OWNER = "demo-owner.near";
-const MAX_LIVE_BALANCE_NEAR = 10;
+const DEFAULT_OWNER = "demo-owner";
+const MAX_LIVE_BALANCE_USD = 10;
 const POLICY_FILE = new URL("../../../config/policy.json", import.meta.url);
-const OUTLAYER_WALLET_FILE = ".data/outlayer-testnet.json";
-export const ANCHOR_FILE = fileURLToPath(new URL("../../../config/network-anchor.testnet.json", import.meta.url));
-const OFFLINE_FUNDS = { "nep141:wrap.near": "100", "nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1": "100" };
+/** Written by `npm run setup:devnet`: the vault's owner, its guard key and the demo dollar. No real money. */
+export const DEVNET_FILE = ".data/devnet/setup.json";
+export const ANCHOR_FILE = fileURLToPath(new URL("../../../config/network-anchor.devnet.json", import.meta.url));
+const OFFLINE_FUNDS = { [USDC_ASSET]: "100" };
+
+export interface DevnetSetup {
+  cluster: Cluster;
+  rpcUrl: string;
+  mint: string;
+  owner: string;
+  ownerKey: number[];
+  guardKey: number[];
+  vault: string;
+}
+
+export function readDevnetSetup(file = DEVNET_FILE): DevnetSetup | null {
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as DevnetSetup) : null;
+}
 
 export interface Wiring {
   mode: Mode;
@@ -71,12 +89,6 @@ export interface Wiring {
 }
 
 type Env = Record<string, string | undefined>;
-
-function required(env: Env, name: string, hint: string): string {
-  const value = env[name];
-  if (!value) throw new Error(`${name} is empty, and ${hint}. See docs/SETUP_FOR_SHURIK.md.`);
-  return value;
-}
 
 export function loadPolicy(): OwnerPolicy {
   return OwnerPolicySchema.parse(JSON.parse(readFileSync(POLICY_FILE, "utf8")));
@@ -98,16 +110,16 @@ function localSecrets(dataDir: string) {
 
 /** Live mode refuses to start with more at stake than this project should ever hold. Fails closed. */
 export async function assertBalanceIsSafe(custody: CustodyProvider, understood: boolean): Promise<void> {
-  if (understood || !custody.balanceNearEquivalent) return;
+  if (understood || !custody.balanceUsd) return;
   let balance: number;
   try {
-    balance = await custody.balanceNearEquivalent();
+    balance = await custody.balanceUsd();
   } catch (error) {
     throw new Error(`Couldn't check the custody balance, so live mode won't start: ${(error as Error).message}`);
   }
-  if (balance > MAX_LIVE_BALANCE_NEAR) {
+  if (balance > MAX_LIVE_BALANCE_USD) {
     throw new Error(
-      `Custody holds about ${balance.toFixed(2)} NEAR, above the ${MAX_LIVE_BALANCE_NEAR} NEAR safety limit. ` +
+      `The vault holds about ${balance.toFixed(2)} dollars, above the ${MAX_LIVE_BALANCE_USD}-dollar safety limit. ` +
         "Move funds out, or set WARDY_I_UNDERSTAND_RISK=1 if you really mean it.",
     );
   }
@@ -138,10 +150,10 @@ export interface WireOverrides {
   policy?: OwnerPolicy;
   /** One private-AI reader shared by many owners, so its daily cap counts them all. */
   analyzer?: ContextAnalyzer;
-  /** Account facts from somewhere else: a test's fixed answers, or NEAR itself behind the hosted public demo. */
+  /** Account facts from somewhere else: a test's fixed answers, or Solana itself behind the hosted public demo. */
   chainData?: AccountFactsSource;
   /**
-   * Which payees this tenant may publish a Network report about. A hosted demo looks real accounts up on NEAR, but a
+   * Which payees this tenant may publish a Network report about. A hosted demo looks real addresses up on Solana, but a
    * demo must never publish a report about a real account, so there only the demo's own names can be reported.
    */
   mayReport?: (payee: string) => boolean;
@@ -155,7 +167,7 @@ export interface WireOverrides {
 
 export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wiring> {
   const mode = (env.WARDY_MODE || "offline") as Mode;
-  if (!["offline", "testnet", "live"].includes(mode)) throw new Error(`WARDY_MODE must be offline, testnet or live, not "${mode}".`);
+  if (!["offline", "devnet"].includes(mode)) throw new Error(`WARDY_MODE must be offline or devnet, not "${mode}".`);
 
   const dataDir = overrides.dataDir ?? env.WARDY_DATA_DIR ?? join(".data", mode);
   mkdirSync(dataDir, { recursive: true });
@@ -167,7 +179,8 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   let signingKey: string;
   let agentToken: string;
   let ownerToken: string;
-  let seedPayees: readonly string[] = SEED_PAYEES;
+  let fleetOwnerDefault = DEFAULT_OWNER;
+  const seedPayees: readonly string[] = SEED_PAYEES;
 
   if (mode === "offline") {
     custody = overrides.custody ?? new MockCustody(OFFLINE_FUNDS);
@@ -176,37 +189,25 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     signingKey = OFFLINE_TEST_SIGNING_KEY;
     agentToken = OFFLINE_AGENT_TOKEN;
     ownerToken = OFFLINE_OWNER_TOKEN;
-  } else if (mode === "testnet") {
-    const walletFile = existsSync(OUTLAYER_WALLET_FILE) ? (JSON.parse(readFileSync(OUTLAYER_WALLET_FILE, "utf8")) as { apiKey: string }) : null;
-    const apiKey = env.OUTLAYER_API_KEY || walletFile?.apiKey;
-    if (!apiKey && !overrides.custody) throw new Error("No OutLayer testnet wallet yet. Run: npm run setup:testnet");
-    custody = overrides.custody ?? new OutLayerCustody({ apiUrl: env.OUTLAYER_API_URL || "https://testnet-api.outlayer.ai", apiKey: apiKey as string });
-    // No NearBlocks here: its testnet index is weeks behind, so its age data would be wrong.
-    chainData = overrides.chainData ?? new NearChainData({ rpcUrl: env.NEAR_TESTNET_RPC_URL || "https://test.rpc.fastnear.com" });
+  } else {
+    const setup = readDevnetSetup(env.WARDY_DEVNET_FILE || DEVNET_FILE);
+    if (!setup && !overrides.custody) throw new Error("No devnet vault yet. Run: npm run setup:devnet");
+    const rpcUrl = env.SOLANA_RPC_URL || setup?.rpcUrl || DEFAULT_RPC.devnet;
+    custody =
+      overrides.custody ??
+      new SolanaVaultCustody({
+        rpcUrl,
+        cluster: "devnet",
+        guard: await signerFromJson(JSON.stringify((setup as DevnetSetup).guardKey)),
+        owner: (setup as DevnetSetup).owner,
+      });
+    chainData = overrides.chainData ?? new SolanaChainData({ rpcUrl });
     analyzer = overrides.analyzer ?? nearAi(env);
     const secrets = localSecrets(overrides.secretsDir ?? dataDir);
     signingKey = env.WARDY_SIGNING_KEY || secrets.signingKey;
     agentToken = env.WARDY_AGENT_TOKEN || secrets.agentToken;
     ownerToken = env.WARDY_OWNER_TOKEN || secrets.ownerToken;
-    seedPayees = []; // The seed list is mainnet names; wrap.testnet isn't a lookalike of wrap.near.
-  } else {
-    custody =
-      overrides.custody ??
-      new AgentConnectCustody({
-        apiUrl: env.NEAR_INTENTS_AGENT_API_URL || "https://api.agentsonintents.com",
-        apiKey: required(env, "NEAR_INTENTS_AGENT_API_KEY", "live mode needs it"),
-        agentId: required(env, "WARDY_AGENT_ID", "live mode needs the agent created by hello:custody"),
-        grantToken: required(env, "WARDY_GRANT_TOKEN", "live mode needs the grant issued by hello:custody"),
-      });
-    chainData = new NearChainData({
-      rpcUrl: env.NEAR_RPC_URL || "https://free.rpc.fastnear.com",
-      nearblocksUrl: env.NEARBLOCKS_API_URL || "https://api.nearblocks.io",
-      ...(env.NEARBLOCKS_API_KEY ? { nearblocksApiKey: env.NEARBLOCKS_API_KEY } : {}),
-    });
-    analyzer = nearAi(env);
-    signingKey = required(env, "WARDY_SIGNING_KEY", "live mode won't use a test key");
-    agentToken = required(env, "WARDY_AGENT_TOKEN", "live mode won't use a default credential");
-    ownerToken = required(env, "WARDY_OWNER_TOKEN", "live mode won't use a default credential");
+    if (setup) fleetOwnerDefault = setup.owner;
     await assertBalanceIsSafe(custody, env.WARDY_I_UNDERSTAND_RISK === "1");
   }
 
@@ -214,7 +215,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   const ledger = overrides.inMemory ? new Ledger(undefined, { maxVerdicts: overrides.inMemory.maxVerdicts }) : new Ledger(join(dataDir, "ledger.jsonl"));
   const audit = overrides.inMemory ? new AuditLog(undefined, { keep: overrides.inMemory.maxVerdicts * 2 }) : new AuditLog(join(dataDir, "audit.jsonl"));
   // The offline demo is always the demo owner. A real account in .env would make the public demo credentials fail.
-  const fleetOwnerId = env.WARDY_OWNER_ID || (mode !== "offline" && env.AGENT_OWNER_ACCOUNT_ID) || DEFAULT_OWNER;
+  const fleetOwnerId = env.WARDY_OWNER_ID || fleetOwnerDefault;
   if (mode === "offline" && overrides.seedHistory !== false && ledger.knownPayees(fleetOwnerId).length === 0) {
     seedOfflineHistory(ledger, fleetOwnerId, new Date());
   }
@@ -250,7 +251,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
       const refused = whyOwnerCantReport(verdict);
       if (refused) throw new ServiceError(409, "cannot_report", refused);
       if (overrides.mayReport && !overrides.mayReport(verdict.payee)) {
-        throw new ServiceError(409, "cannot_report", "This demo reports only its own demo accounts, never a real NEAR account.");
+        throw new ServiceError(409, "cannot_report", "This demo reports only its own demo addresses, never a real Solana account.");
       }
       const reporter = await publicKeyOf(signingKey);
       if (reports.reportsFor(verdict.payee, verdict.chain).some((report) => report.reporter === reporter && !report.revokedAt)) {

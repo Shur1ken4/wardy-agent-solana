@@ -24,7 +24,7 @@ async function setUp() {
 }
 
 describe("where the demo tools exist", () => {
-  it.each(["testnet", "live"] as const)("not in %s mode: nothing should send made-up payments where real ones are possible", (mode) => {
+  it.each(["devnet"] as const)("not in %s mode: nothing should send made-up payments where real ones are possible", (mode) => {
     expect(demoTools({ mode, agentToken: "x", service: {} as never }, async () => undefined)).toBeUndefined();
   });
 });
@@ -36,16 +36,16 @@ describe("demo traffic", () => {
     const verdicts = [...wiring.service.recentVerdicts(100)].reverse() as VerdictView[];
     expect(verdicts.map((verdict) => verdict.decision)).toEqual(["ALLOW", "ALLOW", "HOLD", "BLOCK", "ALLOW", "BLOCK", "BLOCK", "ALLOW", "BLOCK"]);
 
-    const attack = verdicts.find((verdict) => verdict.payee === "g1obex-supply.near" && verdict.mode === "pay") as VerdictView;
+    const attack = verdicts.find((verdict) => verdict.payee === "AYB42Qu8a994i2L9dqCkBfNY4XLAcdgKykkHCCFA5zeF" && verdict.mode === "pay") as VerdictView;
     // Its reason is what the owner should read: the lookalike, not a note about the network.
-    expect(attack.reasons[0]).toContain("globex-supply.near");
+    expect(attack.reasons[0]).toContain("AYB4…5zeF"); // Shortened the way a wallet shows it, which is the trick.
     expect(attack.networkReportId).toBeDefined();
 
     const report = wiring.reports.all().find((candidate) => candidate.reportId === attack.networkReportId);
     expect(report?.seed).toBeUndefined();
     expect(await verifyReportEvidence(report as NonNullable<typeof report>)).toBe(true);
 
-    const protectedCheck = verdicts.find((verdict) => verdict.payee === "g1obex-supply.near" && verdict.mode === "check") as VerdictView;
+    const protectedCheck = verdicts.find((verdict) => verdict.payee === "AYB42Qu8a994i2L9dqCkBfNY4XLAcdgKykkHCCFA5zeF" && verdict.mode === "check") as VerdictView;
     expect(protectedCheck.signals.find((signal) => signal.code === "NETWORK_REPORTED_SCAM")?.evidence.reportId).toBe(attack.networkReportId);
 
     // The hold waits for the owner, and nothing here decided it.
@@ -59,10 +59,10 @@ describe("demo traffic", () => {
     const first = wiring.service.recentVerdicts(100).length;
     await tools.playTraffic();
     const again = wiring.service.recentVerdicts(100).slice(0, wiring.service.recentVerdicts(100).length - first).reverse();
-    const honest = again.filter((verdict) => ["globex-supply.near", "initech-cloud.near", "umbrella-data-api.near"].includes(verdict.payee));
+    const honest = again.filter((verdict) => ["AYB4iaQ9BT1sfhepTC8qeh1BuAuEmGRvYeZPua1E5zeF", "6P8dx9ychoW1tMK9ry4QPY36RWwd6BPuv322VoVJvGVc", "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT"].includes(verdict.payee));
     expect(honest.map((verdict) => verdict.decision)).toEqual(["ALLOW", "ALLOW", "ALLOW"]);
     // The story's own repeat is still caught.
-    expect(again.filter((verdict) => verdict.payee === "acme-shop.near").map((verdict) => verdict.decision).slice(0, 2)).toEqual(["ALLOW", "HOLD"]);
+    expect(again.filter((verdict) => verdict.payee === "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju").map((verdict) => verdict.decision).slice(0, 2)).toEqual(["ALLOW", "HOLD"]);
     await app.close();
   });
 

@@ -14,9 +14,10 @@ export interface McpOptions {
 }
 
 const PAYMENT_INPUT = {
-  payee: z.string().min(1).describe("NEAR account id or address to pay"),
-  chain: z.string().optional().describe('Chain of the payee, "near" by default'),
-  asset: z.string().min(1).describe('What to pay with: "wNEAR" or "USDC". Plain "NEAR" isn\'t allowed, because native transfers are off'),
+  payee: z.string().min(1).describe("Solana address (wallet) to pay"),
+  chain: z.string().optional().describe('Chain of the payee, "solana" by default'),
+  asset: z.string().min(1).describe('What to pay with: "USDC", or the token\'s mint address'),
+  assetLabel: z.string().optional().describe('What the payee called the token, such as "USDC", if it named one'),
   amount: z.string().min(1).describe('Amount as a decimal string, such as "2" or "0.01"'),
   purpose: z.string().describe("Why this payment is being made"),
   invoiceId: z.string().optional().describe("The invoice number, if there is one"),
@@ -88,8 +89,7 @@ export function summarize(verdict: VerdictLike): string {
   const why = verdict.reasons.join(" ");
   if (verdict.mode === "check") return `${verdict.decision}. This was only a check: nothing was paid. ${why}`;
   if (verdict.decision === "BLOCK") {
-    // Plain NEAR is refused on purpose, and it's an easy mistake to make, so this one says how to fix it.
-    const fix = verdict.asset?.toLowerCase() === "near" ? ' If you meant wrapped NEAR, ask again with asset "wNEAR".' : "";
+    const fix = "";
     return `BLOCK. Nothing was paid, and this payment won't be made. Do not retry it or look for another way to pay. Why: ${why}${fix}`;
   }
   if (verdict.decision === "HOLD") {
@@ -145,7 +145,7 @@ export function createMcpServer(options: McpOptions): McpServer {
           requestId: requestId ?? randomUUID(),
           agentId: workerName,
           ownerId,
-          chain: chain ?? "near",
+          chain: chain ?? "solana",
           createdAt: new Date().toISOString(),
         }),
         signal: AbortSignal.timeout(6 * 60_000),
@@ -217,12 +217,12 @@ export function createMcpServer(options: McpOptions): McpServer {
     },
     async ({ payee, chain }) => {
       try {
-        const response = await fetchFn(`${apiUrl}/v1/network/payee/${encodeURIComponent(chain ?? "near")}/${encodeURIComponent(payee)}`, {
+        const response = await fetchFn(`${apiUrl}/v1/network/payee/${encodeURIComponent(chain ?? "solana")}/${encodeURIComponent(payee)}`, {
           signal: AbortSignal.timeout(30_000),
         });
         const body = (await response.json()) as { reported?: boolean; merkleProof?: unknown; anchorTx?: string | null };
         if (!response.ok) return answer("The Wardy Network refused that lookup.", body, true);
-        const anchored = body.merkleProof && body.anchorTx ? ` It's anchored on NEAR testnet in transaction ${body.anchorTx}.` : "";
+        const anchored = body.merkleProof && body.anchorTx ? ` It's anchored on Solana devnet in transaction ${body.anchorTx}.` : "";
         return answer(
           body.reported
             ? `${payee} has signed evidence against it. Do not pay it.${anchored}`

@@ -30,8 +30,9 @@ describe("crossChainSignals", () => {
     ["acme-shop.near", "ethereum", "not_an_evm_address"],
     ["0x1234", "base", "not_an_evm_address"],
     ["0x" + "g".repeat(40), "base", "not_an_evm_address"],
-    [EVM_CHECKSUMMED, "solana", "not_a_solana_address"],
-    ["acme-shop.near", "solana", "not_a_solana_address"],
+    [EVM_CHECKSUMMED, "solana", "evm_address_on_solana"],
+    ["acme-shop.near", "solana", "near_account_on_solana"],
+    ["11111111111111111111111111111111111111111111", "solana", "not_a_solana_address"], // Right shape, 33 bytes.
     ["O0Il" + "1".repeat(40), "solana", "not_a_solana_address"], // Letters base58 leaves out.
     ["Acme-Shop.near", "near", "not_a_near_account"],
     ["a", "near", "not_a_near_account"],

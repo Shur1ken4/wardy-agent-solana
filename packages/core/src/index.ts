@@ -27,3 +27,4 @@ export * from "./service.js";
 export * from "./sign.js";
 export * from "./text.js";
 export * from "./types.js";
+export * from "./detectors/token.js";

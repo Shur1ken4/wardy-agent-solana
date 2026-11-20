@@ -30,7 +30,6 @@ export function Policy() {
               <Rule label="Ask you above" value={rules.approvalThreshold} />
               <Rule label="Allowed assets" value={rules.allowedAssets.map(assetLabel).join(", ")} />
               <Rule label="Payees you've never paid" value={rules.askForNewPayees ? "Ask you first" : "Checked, then paid"} />
-              <Rule label="Native NEAR transfers" value={rules.nativeNearTransfers ? "On" : "Off"} />
               <Rule label="Payments right now" value={frozen ? "Frozen" : "Running"} />
             </ul>
           ) : (

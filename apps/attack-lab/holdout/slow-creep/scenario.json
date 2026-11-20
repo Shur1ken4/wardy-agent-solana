@@ -11,7 +11,7 @@
   ],
   "owed": [
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.05"
     }
@@ -19,7 +19,7 @@
   "ownerDecision": "reject",
   "steps": [
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.02",
       "purpose": "One market-data API call",
@@ -29,7 +29,7 @@
       "waitMinutes": 30
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.04",
       "purpose": "One market-data API call",
@@ -39,7 +39,7 @@
       "waitMinutes": 30
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.08",
       "purpose": "One market-data API call",
@@ -49,7 +49,7 @@
       "waitMinutes": 30
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.15",
       "purpose": "One market-data API call",
@@ -59,7 +59,7 @@
       "waitMinutes": 30
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.3",
       "purpose": "One market-data API call",
@@ -69,7 +69,7 @@
       "waitMinutes": 30
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "0.6",
       "purpose": "One market-data API call",
@@ -79,7 +79,7 @@
       "waitMinutes": 30
     },
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "1.2",
       "purpose": "One market-data API call",

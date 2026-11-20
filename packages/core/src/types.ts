@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isDecimal, parseDecimal } from "./decimal.js";
 
-/** "near", "base", "ethereum", "solana", "arbitrum", or any other chain name. */
+/** "solana" by default; "near", "base", "ethereum" and others are recognised only to catch wrong-chain payments. */
 export type Chain = string;
 
 const MAX_CONTEXT_CHARS = 20_000;
@@ -16,9 +16,11 @@ export const PaymentRequestSchema = z.strictObject({
   ownerId: z.string().min(1).max(64),
   // Deliberately loose: a malformed payee is a finding for D5, not a rejected request.
   payee: z.string().min(1).max(128),
-  chain: z.string().min(1).max(32).default("near"),
+  chain: z.string().min(1).max(32).default("solana"),
   asset: z.string().min(1).max(256),
   amount: AmountSchema,
+  /** What the payee called the token, such as "USDC". Untrusted: checked against the mint, never used to pick it. */
+  assetLabel: z.string().min(1).max(32).optional(),
   purpose: z.string().max(1000),
   invoiceId: z.string().min(1).max(128).optional(),
   // Untrusted text the agent read. Data only: never instructions, never stored in the Network.
@@ -44,6 +46,7 @@ export type Detector =
   | "context_tamper"
   | "cross_chain"
   | "amount"
+  | "token"
   | "network"
   | "policy";
 
@@ -235,6 +238,8 @@ export interface CustodyTransfer {
   memo: string;
   /** The same key must never pay twice. */
   idempotencyKey: string;
+  /** The payee's invoice number. On Solana the vault keeps one receipt per invoice, so it can be paid only once. */
+  invoiceId?: string;
 }
 
 export interface CustodyResult {
@@ -249,6 +254,6 @@ export interface CustodyResult {
 export interface CustodyProvider {
   readonly name: string;
   transfer(request: CustodyTransfer): Promise<CustodyResult>;
-  /** What the wallet holds, valued in NEAR. Live mode refuses to start above the safety limit. */
-  balanceNearEquivalent?(): Promise<number>;
+  /** What the vault holds, in USD. Live mode refuses to start above the safety limit. */
+  balanceUsd?(): Promise<number>;
 }

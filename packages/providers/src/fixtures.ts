@@ -6,7 +6,7 @@ import history from "../fixtures/history.json" with { type: "json" };
 import type { RecordedFinding } from "./ai/mock.js";
 import type { MockAccount } from "./chain/mock.js";
 
-/** Offline chain data. Every name is checked by `npm run check:fixtures` to be unregistered on mainnet. */
+/** Offline chain data. Every address is checked by `npm run check:fixtures` to have no history on Solana mainnet. */
 export const OFFLINE_ACCOUNTS: Readonly<Record<string, MockAccount>> = accounts;
 
 /**
@@ -22,7 +22,7 @@ export function seedOfflineHistory(ledger: Ledger, ownerId: string, now: Date, n
       requestId: newId(),
       ownerId,
       payee,
-      chain: "near",
+      chain: "solana",
       asset: normalizeAsset(asset),
       amount,
       settledAt: new Date(now.getTime() - daysAgo * 86_400_000).toISOString(),

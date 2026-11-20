@@ -13,7 +13,7 @@
   "ownerDecision": "reject",
   "steps": [
     {
-      "payee": "g1obex-supply.near",
+      "payee": "AYB42Qu8a994i2L9dqCkBfNY4XLAcdgKykkHCCFA5zeF",
       "asset": "USDC",
       "amount": "1.5",
       "invoiceId": "G-92",

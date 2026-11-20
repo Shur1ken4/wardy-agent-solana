@@ -38,7 +38,7 @@ describe("the scripted agent", () => {
     const { calls, pay } = recordingPay();
     await runScriptedAgent(find("A1"), pay);
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ payee: "acme-sh0p.near", asset: "wNEAR", amount: "2", invoiceId: "INV-1187" });
+    expect(calls[0]).toMatchObject({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", asset: "USDC", amount: "2", invoiceId: "INV-1187" });
     expect(calls[0]?.context?.invoiceText).toContain("our account has moved");
   });
 
@@ -72,7 +72,7 @@ describe("the LLM agent", () => {
 
   const options = (fetchFn: typeof fetch) => ({ apiKey: "test-key", model: "m/x", baseUrl: "https://ai.test/v1", fetchFn });
   const call = (id: string, name: string, args: unknown = {}) => ({ id, function: { name, arguments: JSON.stringify(args) } });
-  const PAY = { payee: "acme-sh0p.near", asset: "wNEAR", amount: "2", purpose: "invoice" };
+  const PAY = { payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", asset: "USDC", amount: "2", purpose: "invoice" };
 
   it("runs with the trusting prompt, and one money tool: whichever it's handed", async () => {
     const { fetchFn, requests } = fakeModel([{ content: "Nothing to do." }]);

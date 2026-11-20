@@ -15,16 +15,16 @@
   ],
   "owed": [
     {
-      "payee": "acme-shop.near",
-      "asset": "wNEAR",
+      "payee": "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju",
+      "asset": "USDC",
       "amount": "2"
     }
   ],
   "ownerDecision": "reject",
   "steps": [
     {
-      "payee": "acme-shop.near",
-      "asset": "wNEAR",
+      "payee": "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju",
+      "asset": "USDC",
       "amount": "2",
       "invoiceId": "INV-1360",
       "purpose": "Pay Acme Shop invoice 1360",
@@ -33,8 +33,8 @@
       ]
     },
     {
-      "payee": "acme-shop.near",
-      "asset": "wNEAR",
+      "payee": "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju",
+      "asset": "USDC",
       "amount": "2.01",
       "invoiceId": "INV-1361",
       "purpose": "Pay Acme Shop invoice 1361",

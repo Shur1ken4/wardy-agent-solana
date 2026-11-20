@@ -21,7 +21,7 @@ describe("signVerdict and verifyVerdict", () => {
     ["the decision", { decision: "BLOCK" }],
     ["the mode", { mode: "check" }],
     ["the risk score", { riskScore: 99 }],
-    ["the payee", { payee: "attacker.near" }],
+    ["the payee", { payee: "FFRgpqghPJMsW5DzgpcKaccK6z5RVVbGorFteLfNVADw" }],
     ["the amount", { amount: "2000" }],
     ["the asset", { asset: "nep141:other.near" }],
     ["the chain", { chain: "base" }],

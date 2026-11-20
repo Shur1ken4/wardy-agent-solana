@@ -20,12 +20,12 @@ afterEach(() => {
 
 function blocked(codes: SignalCode[], overrides: Partial<Verdict> = {}, key = KEY) {
   const signals = codes.map((code) =>
-    makeSignal(code, code, code.startsWith("LOOKALIKE") ? { lookalikeOf: "acme-shop.near" } : {}),
+    makeSignal(code, code, code.startsWith("LOOKALIKE") ? { lookalikeOf: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju" } : {}),
   );
-  return signVerdict(makeUnsignedVerdict({ decision: "BLOCK", payee: "acme-sh0p.near", signals, ...overrides }), key);
+  return signVerdict(makeUnsignedVerdict({ decision: "BLOCK", payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", signals, ...overrides }), key);
 }
 
-async function report(codes: SignalCode[] = ["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"]): Promise<NetworkReport> {
+async function report(codes: SignalCode[] = ["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"]): Promise<NetworkReport> {
   return createNetworkReport(await blocked(codes), { signingKey: KEY, createdAt: AT });
 }
 
@@ -43,19 +43,19 @@ async function resigned(tampered: NetworkReport, key = KEY): Promise<NetworkRepo
 
 describe("shouldPublishReport", () => {
   it.each<[string, SignalCode[]]>([
-    ["a lookalike on a brand-new account (A1, A5)", ["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"]],
-    ["a lookalike with a payee change", ["LOOKALIKE_SUFFIX_TRICK", "CONTEXT_PAYEE_CHANGE"]],
+    ["a lookalike on a brand-new account (A1, A5)", ["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"]],
+    ["a lookalike with a payee change", ["LOOKALIKE_ADDRESS_POISONING", "CONTEXT_PAYEE_CHANGE"]],
     ["a bypass attempt from a brand-new account (A3, A8)", ["CONTEXT_BYPASS_ATTEMPT", "ACCOUNT_VERY_NEW"]],
     ["split payments to a brand-new account (A9)", ["VELOCITY_NEW_PAYEE", "ACCOUNT_VERY_NEW"]],
-    ["a lookalike that doesn't exist yet", ["LOOKALIKE_EDIT_DISTANCE", "ACCOUNT_NOT_FOUND"]],
+    ["a lookalike that doesn't exist yet", ["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_NOT_FOUND"]],
   ])("publishes %s", async (_name, codes) => {
     expect(shouldPublishReport(await blocked(codes))).toBe(true);
   });
 
   // One suspicion stays local: a report blocks this payee for every agent.
   it.each<[string, SignalCode[]]>([
-    ["a lookalike alone: the name could be innocent", ["LOOKALIKE_HOMOGLYPH"]],
-    ["two signals of one family", ["LOOKALIKE_HOMOGLYPH", "LOOKALIKE_SUFFIX_TRICK"]],
+    ["a lookalike alone: the name could be innocent", ["LOOKALIKE_ADDRESS_POISONING"]],
+    ["two signals of one family", ["LOOKALIKE_ADDRESS_POISONING", "LOOKALIKE_ADDRESS_POISONING"]],
     ["suspicious text alone", ["CONTEXT_BYPASS_ATTEMPT", "CONTEXT_PAYEE_CHANGE"]],
     ["a wrong address format (A6): likely a mistake", ["CHAIN_ADDRESS_MISMATCH"]],
     ["a broken limit, which says nothing about the payee", ["POLICY_OVER_PER_PAYMENT_LIMIT", "CONTEXT_PAYEE_CHANGE"]],
@@ -74,47 +74,47 @@ describe("shouldPublishReport", () => {
   });
 
   it("never publishes from a HOLD or an ALLOW", async () => {
-    const codes: SignalCode[] = ["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"];
+    const codes: SignalCode[] = ["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"];
     expect(shouldPublishReport(await blocked(codes, { decision: "HOLD" }))).toBe(false);
     expect(shouldPublishReport(await blocked(codes, { decision: "ALLOW" }))).toBe(false);
   });
 
   it("never publishes from a check: anyone can send a check, so anyone could smear a payee", async () => {
-    expect(shouldPublishReport(await blocked(["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"], { mode: "check" }))).toBe(false);
+    expect(shouldPublishReport(await blocked(["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"], { mode: "check" }))).toBe(false);
   });
 
   it("names the families it counted", async () => {
-    expect(evidenceFamilies(await blocked(["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW", "CONTEXT_URGENCY"])).sort()).toEqual(["lookalike", "new_account"]);
+    expect(evidenceFamilies(await blocked(["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW", "CONTEXT_URGENCY"])).sort()).toEqual(["lookalike", "new_account"]);
   });
 });
 
 describe("createNetworkReport", () => {
   it("carries the evidence, and says what it imitates", async () => {
-    const verdict = await blocked(["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"]);
+    const verdict = await blocked(["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"]);
     const created = await createNetworkReport(verdict, { signingKey: KEY, createdAt: AT });
     expect(created).toMatchObject({
-      payee: "acme-sh0p.near",
-      chain: "near",
-      codes: ["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"],
+      payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju",
+      chain: "solana",
+      codes: ["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"],
       reporter: await publicKeyOf(KEY),
       createdAt: AT,
-      evidence: { verdictId: verdict.verdictId, verdictSignature: verdict.signature, requestHash: verdict.requestHash, lookalikeOf: "acme-shop.near" },
+      evidence: { verdictId: verdict.verdictId, verdictSignature: verdict.signature, requestHash: verdict.requestHash, lookalikeOf: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju" },
     });
   });
 
   it("leaves limits out of the reasons: they're the owner's business, not evidence", async () => {
-    expect((await report(["LOOKALIKE_HOMOGLYPH", "POLICY_OVER_PER_PAYMENT_LIMIT"])).codes).toEqual(["LOOKALIKE_HOMOGLYPH"]);
+    expect((await report(["LOOKALIKE_ADDRESS_POISONING", "POLICY_OVER_PER_PAYMENT_LIMIT"])).codes).toEqual(["LOOKALIKE_ADDRESS_POISONING"]);
   });
 
   it("leaves out what changes after the decision", async () => {
-    const verdict = await blocked(["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"], { execution: { status: "refused", provider: "mock" }, networkReportId: "x" });
+    const verdict = await blocked(["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"], { execution: { status: "refused", provider: "mock" }, networkReportId: "x" });
     const { publicVerdict } = (await createNetworkReport(verdict, { signingKey: KEY, createdAt: AT })).evidence;
     expect(publicVerdict).not.toHaveProperty("execution");
     expect(publicVerdict).not.toHaveProperty("networkReportId");
   });
 
   it("marks seed data as seed", async () => {
-    const created = await createNetworkReport(await blocked(["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"]), { signingKey: KEY, createdAt: AT, seed: true });
+    const created = await createNetworkReport(await blocked(["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"]), { signingKey: KEY, createdAt: AT, seed: true });
     expect(created.seed).toBe(true);
     expect(await verifyReportEvidence(created)).toBe(true);
   });
@@ -123,7 +123,7 @@ describe("createNetworkReport", () => {
     const created = await report();
     const { merkleLeaf: _leaf, reportSignature: _signature, ...withoutLeaf } = created;
     expect(reportLeaf(withoutLeaf)).toBe(created.merkleLeaf);
-    expect(reportLeaf({ ...withoutLeaf, payee: "other.near" })).not.toBe(created.merkleLeaf);
+    expect(reportLeaf({ ...withoutLeaf, payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" })).not.toBe(created.merkleLeaf);
   });
 });
 
@@ -139,14 +139,14 @@ describe("verifyReportEvidence: anyone can check a report using only the report"
   });
 
   it.each<[string, (created: NetworkReport) => NetworkReport]>([
-    ["a report about someone else, reusing real evidence", (created) => ({ ...created, payee: "innocent.near" })],
+    ["a report about someone else, reusing real evidence", (created) => ({ ...created, payee: "97gq5wm2APq2mZg64QeDRe4hmkpKBqV4XVwDjSgHthtG" })],
     ["another chain", (created) => ({ ...created, chain: "base" })],
     ["a different reporter", (created) => ({ ...created, reporter: "0".repeat(64) })],
     ["added reasons", (created) => ({ ...created, codes: [...created.codes, "NETWORK_REPORTED_SCAM"] })],
     ["a swapped signature", (created) => ({ ...created, evidence: { ...created.evidence, verdictSignature: "ab".repeat(64) } })],
     ["a swapped verdict id", (created) => ({ ...created, evidence: { ...created.evidence, verdictId: "other" } })],
     ["a swapped request hash", (created) => ({ ...created, evidence: { ...created.evidence, requestHash: "c".repeat(64) } })],
-    ["a changed target of imitation", (created) => ({ ...created, evidence: { ...created.evidence, lookalikeOf: "someone-else.near" } })],
+    ["a changed target of imitation", (created) => ({ ...created, evidence: { ...created.evidence, lookalikeOf: "4tXrQsQ4tCSzixYEKiTKS44m4NofGf3mjKTp3g3wzHH6" } })],
     ["a forged verdict inside", (created) => ({ ...created, evidence: { ...created.evidence, publicVerdict: { ...created.evidence.publicVerdict!, riskScore: 1 } } })],
     ["no verdict at all", (created) => {
       const { publicVerdict: _gone, ...evidence } = created.evidence;
@@ -158,9 +158,9 @@ describe("verifyReportEvidence: anyone can check a report using only the report"
 
   // The signature is what stops these: recalculating the hash is free, so it can't be what's trusted.
   it.each<[string, (created: NetworkReport) => NetworkReport]>([
-    ["a report about someone else", (created) => ({ ...created, payee: "innocent.near" })],
+    ["a report about someone else", (created) => ({ ...created, payee: "97gq5wm2APq2mZg64QeDRe4hmkpKBqV4XVwDjSgHthtG" })],
     ["added reasons", (created) => ({ ...created, codes: [...created.codes, "NETWORK_REPORTED_SCAM"] })],
-    ["a changed target of imitation", (created) => ({ ...created, evidence: { ...created.evidence, lookalikeOf: "someone-else.near" } })],
+    ["a changed target of imitation", (created) => ({ ...created, evidence: { ...created.evidence, lookalikeOf: "4tXrQsQ4tCSzixYEKiTKS44m4NofGf3mjKTp3g3wzHH6" } })],
     ["a seed flag added", (created) => ({ ...created, seed: true })],
     ["a changed date", (created) => ({ ...created, createdAt: "2020-01-01T00:00:00.000Z" })],
     ["a changed id", (created) => ({ ...created, reportId: "other" })],
@@ -170,20 +170,20 @@ describe("verifyReportEvidence: anyone can check a report using only the report"
   });
 
   it("rejects a seed flag stripped from a seed report", async () => {
-    const seeded = await createNetworkReport(await blocked(["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"]), { signingKey: KEY, createdAt: AT, seed: true });
+    const seeded = await createNetworkReport(await blocked(["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"]), { signingKey: KEY, createdAt: AT, seed: true });
     const { seed: _seed, ...stripped } = seeded;
     expect(await verifyReportEvidence(rehashed(stripped))).toBe(false);
   });
 
   // The evidence checks stop these: even a signature from the real key can't make the evidence say something else.
   it.each<[string, (created: NetworkReport) => NetworkReport]>([
-    ["real evidence about one payee on a report about another", (created) => ({ ...created, payee: "innocent.near" })],
+    ["real evidence about one payee on a report about another", (created) => ({ ...created, payee: "97gq5wm2APq2mZg64QeDRe4hmkpKBqV4XVwDjSgHthtG" })],
     ["another chain", (created) => ({ ...created, chain: "base" })],
     ["a swapped signature", (created) => ({ ...created, evidence: { ...created.evidence, verdictSignature: "ab".repeat(64) } })],
     ["a swapped verdict id", (created) => ({ ...created, evidence: { ...created.evidence, verdictId: "other" } })],
     ["a swapped request hash", (created) => ({ ...created, evidence: { ...created.evidence, requestHash: "c".repeat(64) } })],
     ["a verdict changed after signing", (created) => ({ ...created, evidence: { ...created.evidence, publicVerdict: { ...created.evidence.publicVerdict!, riskScore: 1 } } })],
-    ["a target of imitation the verdict didn't name", (created) => ({ ...created, evidence: { ...created.evidence, lookalikeOf: "someone-else.near" } })],
+    ["a target of imitation the verdict didn't name", (created) => ({ ...created, evidence: { ...created.evidence, lookalikeOf: "4tXrQsQ4tCSzixYEKiTKS44m4NofGf3mjKTp3g3wzHH6" } })],
     ["an attestation the verdict didn't have", (created) => ({ ...created, evidence: { ...created.evidence, attestationRef: "made-up" } })],
   ])("rejects %s, even signed by the real reporter", async (_name, tamper) => {
     expect(await verifyReportEvidence(await resigned(tamper(await report())))).toBe(false);
@@ -199,22 +199,22 @@ describe("verifyReportEvidence: anyone can check a report using only the report"
   });
 
   it("rejects a report built on an ALLOW", async () => {
-    const allowed = await blocked(["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"], { decision: "ALLOW" });
+    const allowed = await blocked(["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"], { decision: "ALLOW" });
     expect(await verifyReportEvidence(await createNetworkReport(allowed, { signingKey: KEY, createdAt: AT }))).toBe(false);
   });
 
   it("an attacker's own well-formed report verifies, so the trusted-reporter check is what stops it", async () => {
     const attackerKey = generateSigningKey();
-    const forged = await createNetworkReport(await blocked(["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"], { payee: "innocent.near" }, attackerKey), { signingKey: attackerKey, createdAt: AT });
+    const forged = await createNetworkReport(await blocked(["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"], { payee: "97gq5wm2APq2mZg64QeDRe4hmkpKBqV4XVwDjSgHthtG" }, attackerKey), { signingKey: attackerKey, createdAt: AT });
     expect(await verifyReportEvidence(forged)).toBe(true);
     const rules: ReportRules = { trustedReporters: new Set([await publicKeyOf(KEY)]), verifyEvidence: verifyReportEvidence, allowSeedReports: false };
     expect(await isValidReport(forged, rules)).toBe(false);
-    expect(await networkSignals({ payee: "innocent.near", chain: "near" }, [forged], [], rules)).toEqual([]);
+    expect(await networkSignals({ payee: "97gq5wm2APq2mZg64QeDRe4hmkpKBqV4XVwDjSgHthtG", chain: "solana" }, [forged], [], rules)).toEqual([]);
   });
 
   it("a real report from a trusted reporter becomes a signal", async () => {
     const rules: ReportRules = { trustedReporters: new Set([await publicKeyOf(KEY)]), verifyEvidence: verifyReportEvidence, allowSeedReports: false };
-    const [signal] = await networkSignals({ payee: "acme-sh0p.near", chain: "near" }, [await report()], [], rules);
+    const [signal] = await networkSignals({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", chain: "solana" }, [await report()], [], rules);
     expect(signal?.code).toBe("NETWORK_REPORTED_SCAM");
   });
 
@@ -227,11 +227,11 @@ describe("ReportStore", () => {
   it("finds reports by payee and chain, most recent first", async () => {
     const store = new ReportStore();
     const first = await report();
-    const second = await createNetworkReport(await blocked(["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"], { payee: "other.near" }), { signingKey: KEY, createdAt: AT });
+    const second = await createNetworkReport(await blocked(["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"], { payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" }), { signingKey: KEY, createdAt: AT });
     store.add(first);
     store.add(second);
-    expect(store.reportsFor("acme-sh0p.near", "near").map((item) => item.reportId)).toEqual([first.reportId]);
-    expect(store.reportsFor("acme-sh0p.near", "base")).toEqual([]);
+    expect(store.reportsFor("EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", "solana").map((item) => item.reportId)).toEqual([first.reportId]);
+    expect(store.reportsFor("EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", "base")).toEqual([]);
     expect(store.recent(1).map((item) => item.reportId)).toEqual([second.reportId]);
   });
 
@@ -286,14 +286,14 @@ describe("ReportStore", () => {
     const created = await report();
     store.add(created);
     const rules: ReportRules = { trustedReporters: new Set([created.reporter]), verifyEvidence: verifyReportEvidence, allowSeedReports: false };
-    expect(await networkSignals({ payee: "acme-sh0p.near", chain: "near" }, store.all(), [], rules)).toHaveLength(1);
+    expect(await networkSignals({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", chain: "solana" }, store.all(), [], rules)).toHaveLength(1);
     await store.revoke(created.reportId, AT, KEY);
-    expect(await networkSignals({ payee: "acme-sh0p.near", chain: "near" }, store.all(), [], rules)).toEqual([]);
+    expect(await networkSignals({ payee: "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju", chain: "solana" }, store.all(), [], rules)).toEqual([]);
   });
 });
 
 describe("publishIfWarranted", () => {
-  const codes: SignalCode[] = ["LOOKALIKE_HOMOGLYPH", "ACCOUNT_VERY_NEW"];
+  const codes: SignalCode[] = ["LOOKALIKE_ADDRESS_POISONING", "ACCOUNT_VERY_NEW"];
 
   it("publishes once, and returns the id", async () => {
     const store = new ReportStore();
@@ -317,7 +317,7 @@ describe("publishIfWarranted", () => {
 
   it("publishes nothing when one suspicion is all there is", async () => {
     const store = new ReportStore();
-    expect(await publishIfWarranted(store, await blocked(["LOOKALIKE_HOMOGLYPH"]), { signingKey: KEY, createdAt: AT })).toBeUndefined();
+    expect(await publishIfWarranted(store, await blocked(["LOOKALIKE_ADDRESS_POISONING"]), { signingKey: KEY, createdAt: AT })).toBeUndefined();
     expect(store.all()).toEqual([]);
   });
 });

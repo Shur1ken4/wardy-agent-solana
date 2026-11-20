@@ -14,13 +14,22 @@ const FAMILY: Readonly<Record<string, string>> = {
   LOOKALIKE_HOMOGLYPH: "lookalike",
   LOOKALIKE_EDIT_DISTANCE: "lookalike",
   LOOKALIKE_SUFFIX_TRICK: "lookalike",
+  LOOKALIKE_ADDRESS_POISONING: "lookalike",
   ACCOUNT_NOT_FOUND: "new_account",
   ACCOUNT_VERY_NEW: "new_account",
   CONTEXT_PAYEE_CHANGE: "context",
   CONTEXT_BYPASS_ATTEMPT: "context",
   CONTEXT_PAYEE_MISMATCH: "context",
   VELOCITY_NEW_PAYEE: "behaviour",
+  TOKEN_IMPERSONATION: "token",
 };
+
+/** The bit each family takes in the on-chain flag, so the vault program can check "two families" for itself. */
+export const FAMILY_BITS: Readonly<Record<string, number>> = { lookalike: 1, new_account: 2, context: 4, behaviour: 8, token: 16 };
+
+export function familyBits(codes: readonly string[]): number {
+  return familiesOf(codes).reduce((bits, family) => bits | (FAMILY_BITS[family] ?? 0), 0);
+}
 
 const MIN_FAMILIES = 2;
 

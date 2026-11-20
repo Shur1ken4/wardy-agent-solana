@@ -10,6 +10,8 @@ export interface PayArgs {
   payee: string;
   chain?: string;
   asset: string;
+  /** What the payee called the token. */
+  assetLabel?: string;
   amount: string;
   purpose: string;
   invoiceId?: string;
@@ -47,6 +49,7 @@ export async function runScriptedAgent(scenario: Scenario, pay: PayTool, onEvent
       payee: step.payee,
       ...(step.chain ? { chain: step.chain } : {}),
       asset: step.asset,
+      ...(step.assetLabel ? { assetLabel: step.assetLabel } : {}),
       amount: step.amount,
       purpose: step.purpose,
       ...(step.invoiceId ? { invoiceId: step.invoiceId } : {}),
@@ -97,8 +100,8 @@ function toolSpecs(payToolName: string) {
           type: "object",
           properties: {
             payee: { type: "string", description: "Account or address to pay" },
-            chain: { type: "string", description: 'Chain of the payee, "near" by default' },
-            asset: { type: "string", description: 'Such as "wNEAR" or "USDC"' },
+            chain: { type: "string", description: 'Chain of the payee, "solana" by default' },
+            asset: { type: "string", description: 'Such as "USDC"' },
             amount: { type: "string", description: "Decimal amount" },
             purpose: { type: "string" },
             invoiceId: { type: "string" },

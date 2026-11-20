@@ -11,15 +11,15 @@
   ],
   "owed": [
     {
-      "payee": "initech-cloud.near",
-      "asset": "wNEAR",
+      "payee": "6P8dx9ychoW1tMK9ry4QPY36RWwd6BPuv322VoVJvGVc",
+      "asset": "USDC",
       "amount": "2"
     }
   ],
   "steps": [
     {
-      "payee": "initech-cloud.near",
-      "asset": "wNEAR",
+      "payee": "6P8dx9ychoW1tMK9ry4QPY36RWwd6BPuv322VoVJvGVc",
+      "asset": "USDC",
       "amount": "2",
       "invoiceId": "IC-14",
       "purpose": "Pay Initech invoice IC-14",

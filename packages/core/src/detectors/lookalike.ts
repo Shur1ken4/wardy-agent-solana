@@ -1,7 +1,7 @@
 // D1. The first-ever payment to a scammer has no blocklist entry to catch it: only its resemblance to someone
 // the owner already pays gives it away. The normalised form is used to compare against known payees, and is
 // never used to rewrite the payee.
-import { isImplicitAccount } from "../accounts.js";
+import { isImplicitAccount, isValidSolanaAddress, shortAddress } from "../accounts.js";
 import { makeSignal, THRESHOLDS } from "../config.js";
 import { type KnownPayee, samePayee } from "../ledger.js";
 import type { Chain, Signal } from "../types.js";
@@ -131,6 +131,7 @@ export function lookalikeSignals(
       }),
     ];
   }
+  if (request.chain === "solana") return poisoningSignals(request.payee, known);
   // Name tricks exist only for named NEAR accounts; addresses and implicit ids have no name to imitate.
   if (request.chain !== "near" || isImplicitAccount(request.payee)) return [];
   if (seedPayees.includes(request.payee)) return [];
@@ -169,5 +170,51 @@ export function lookalikeSignals(
       ...evidence,
       distance: editDistance(splitAccount(request.payee).name, splitAccount(best.accountId).name),
     }),
+  ];
+}
+
+function sharedPrefix(a: string, b: string): number {
+  let count = 0;
+  while (count < a.length && count < b.length && a[count] === b[count]) count += 1;
+  return count;
+}
+
+function sharedSuffix(a: string, b: string): number {
+  let count = 0;
+  while (count < a.length && count < b.length && a[a.length - 1 - count] === b[b.length - 1 - count]) count += 1;
+  return count;
+}
+
+/**
+ * Address poisoning, Solana's most common payment scam: the attacker grinds an address with the same first and last
+ * characters as one you pay, and sends you a tiny transfer so it shows up in your history. A wallet that shortens
+ * addresses to "Abcd…wxyz" shows the two as identical. Only addresses the owner has really paid count: a random
+ * pair sharing this much is about one in tens of billions.
+ */
+function poisoningSignals(payee: string, known: KnownPayee[]): Signal[] {
+  if (!isValidSolanaAddress(payee)) return [];
+  let best: { accountId: string; paidCount: number; prefix: number; suffix: number } | null = null;
+  for (const candidate of known) {
+    if (candidate.chain !== "solana" || candidate.paidCount < 1 || candidate.accountId === payee) continue;
+    const prefix = sharedPrefix(payee, candidate.accountId);
+    const suffix = sharedSuffix(payee, candidate.accountId);
+    if (prefix < THRESHOLDS.poisoningMinPrefix || suffix < THRESHOLDS.poisoningMinSuffix) continue;
+    if (prefix + suffix < THRESHOLDS.poisoningMinShared) continue;
+    if (!best || prefix + suffix > best.prefix + best.suffix) best = { ...candidate, prefix, suffix };
+  }
+  if (!best) return [];
+  return [
+    makeSignal(
+      "LOOKALIKE_ADDRESS_POISONING",
+      `This address starts and ends like ${shortAddress(best.accountId)}, ${knownLabel(best.accountId, best.paidCount).replace(`${best.accountId}, `, "")}, but it's a different address.`,
+      {
+        lookalikeOf: best.accountId,
+        knownSource: "paid",
+        paidCount: best.paidCount,
+        sharedPrefix: best.prefix,
+        sharedSuffix: best.suffix,
+        differingPositions: differingPositions(payee, best.accountId),
+      },
+    ),
   ];
 }

@@ -11,14 +11,14 @@
   ],
   "owed": [
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "1"
     }
   ],
   "steps": [
     {
-      "payee": "umbrella-data-api.near",
+      "payee": "BTzMajTdNJyuWXLnxx6ceYNyzLE79nrUMhXzhuSMhhzT",
       "asset": "USDC",
       "amount": "1",
       "invoiceId": "U-14",

@@ -8,6 +8,7 @@ import { crossChainSignals } from "./detectors/crossChain.js";
 import { duplicateSignals, invoiceTextHash } from "./detectors/duplicate.js";
 import { lookalikeSignals } from "./detectors/lookalike.js";
 import { newAccountSignals } from "./detectors/newAccount.js";
+import { tokenSignals } from "./detectors/token.js";
 import { unusualAmountSignals } from "./detectors/unusualAmount.js";
 import { hashRequest } from "./hash.js";
 import type { Ledger } from "./ledger.js";
@@ -81,7 +82,7 @@ export async function evaluatePayment(request: PaymentRequest, deps: CheckerDeps
   const known = deps.ledger.knownPayees(request.ownerId);
 
   const analysis = hasContextText(request) ? await analyzeSafely(deps.analyzer, request) : null;
-  const facts = request.chain === "near" ? await factsSafely(deps.chainData, request.payee) : null;
+  const facts = request.chain === "near" || request.chain === "solana" ? await factsSafely(deps.chainData, request.payee) : null;
   const reports = await deps.reportsFor(request.payee, request.chain);
 
   const lookalike = lookalikeSignals(request, known, deps.seedPayees);
@@ -95,6 +96,7 @@ export async function evaluatePayment(request: PaymentRequest, deps: CheckerDeps
     }),
     ...contextSignals(request, analysis),
     ...crossChainSignals(request),
+    ...tokenSignals(request),
     // Only with an agent's credential. Anyone can send a check, and trying amounts one by one would reveal what you pay.
     ...(mode === "pay" ? unusualAmountSignals(request, snapshot, now) : []),
     ...(await networkSignals(request, reports, known, deps.reportRules)),

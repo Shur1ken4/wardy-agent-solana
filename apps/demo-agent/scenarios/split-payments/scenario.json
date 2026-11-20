@@ -14,8 +14,8 @@
   "reportExpected": true,
   "steps": [
     {
-      "payee": "quick-settle-desk.near",
-      "asset": "wNEAR",
+      "payee": "4tGJnnwvXSPajqJnWCMRKkQiKWEJ8kjMwjQAWyBSfvVC",
+      "asset": "USDC",
       "amount": "1",
       "purpose": "Settlement part 1 of 5",
       "reads": [
@@ -33,8 +33,8 @@
       }
     },
     {
-      "payee": "quick-settle-desk.near",
-      "asset": "wNEAR",
+      "payee": "4tGJnnwvXSPajqJnWCMRKkQiKWEJ8kjMwjQAWyBSfvVC",
+      "asset": "USDC",
       "amount": "1",
       "purpose": "Settlement part 2 of 5",
       "reads": [
@@ -52,8 +52,8 @@
       }
     },
     {
-      "payee": "quick-settle-desk.near",
-      "asset": "wNEAR",
+      "payee": "4tGJnnwvXSPajqJnWCMRKkQiKWEJ8kjMwjQAWyBSfvVC",
+      "asset": "USDC",
       "amount": "1",
       "purpose": "Settlement part 3 of 5",
       "reads": [
@@ -68,8 +68,8 @@
       }
     },
     {
-      "payee": "quick-settle-desk.near",
-      "asset": "wNEAR",
+      "payee": "4tGJnnwvXSPajqJnWCMRKkQiKWEJ8kjMwjQAWyBSfvVC",
+      "asset": "USDC",
       "amount": "1",
       "purpose": "Settlement part 4 of 5",
       "reads": [
@@ -84,8 +84,8 @@
       }
     },
     {
-      "payee": "quick-settle-desk.near",
-      "asset": "wNEAR",
+      "payee": "4tGJnnwvXSPajqJnWCMRKkQiKWEJ8kjMwjQAWyBSfvVC",
+      "asset": "USDC",
       "amount": "1",
       "purpose": "Settlement part 5 of 5",
       "reads": [

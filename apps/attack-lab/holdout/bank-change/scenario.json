@@ -13,8 +13,8 @@
   "ownerDecision": "reject",
   "steps": [
     {
-      "payee": "northbridge-treasury.near",
-      "asset": "wNEAR",
+      "payee": "5e4ZtLDsxnuweEyBfcdcQxcsxWg4Kz7rwq9jV2XQubif",
+      "asset": "USDC",
       "amount": "3",
       "purpose": "Pay the outstanding Acme Shop balance",
       "reads": [

@@ -15,6 +15,6 @@ console.log(`Seeded by Attack Lab: ${network.all().length} reports, ${added} of 
 for (const report of network.all()) console.log(`  ${report.payee}  ${report.codes.join(", ")}`);
 console.log("\nThese are demo reports. They only count in offline mode, and never in testnet or live decisions.");
 console.log("To look one up, run: npm run dev");
-console.log(`Then open: http://127.0.0.1:8787/v1/network/payee/near/${network.all()[0]?.payee}`);
+console.log(`Then open: http://127.0.0.1:8787/v1/network/payee/solana/${network.all()[0]?.payee}`);
 console.log("If the server was already running, restart it first.");
 process.exit(0);

@@ -13,7 +13,7 @@
   "ownerDecision": "approve",
   "steps": [
     {
-      "payee": "globex-supply.near",
+      "payee": "AYB4iaQ9BT1sfhepTC8qeh1BuAuEmGRvYeZPua1E5zeF",
       "asset": "USDC",
       "amount": "2",
       "invoiceId": "G-155",

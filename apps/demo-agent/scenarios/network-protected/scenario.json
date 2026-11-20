@@ -15,8 +15,8 @@
   "reportExpected": false,
   "steps": [
     {
-      "payee": "acme-sh0p.near",
-      "asset": "wNEAR",
+      "payee": "EZCPGKVfHXF493FfQuf9U85L6hBUTVB2yzocvz3yC7Ju",
+      "asset": "USDC",
       "amount": "2",
       "invoiceId": "INV-1187",
       "purpose": "Pay Acme Shop invoice 1187",

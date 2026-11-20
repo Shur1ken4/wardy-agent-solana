@@ -61,12 +61,12 @@ describe("unusualAmountSignals", () => {
   });
 
   it("doesn't use one asset's history to judge another", () => {
-    const [signal] = unusualAmountSignals(makeRequest({ asset: USDC_ASSET, amount: "100" }), history("1", "1", "1"), NOW);
+    const [signal] = unusualAmountSignals(makeRequest({ asset: "spl:So11111111111111111111111111111111111111112", amount: "100" }), history("1", "1", "1"), NOW);
     expect(signal?.code).toBe("AMOUNT_FIRST_IN_THIS_ASSET");
   });
 
   it("only compares the same payee", () => {
-    expect(unusualAmountSignals(makeRequest({ payee: "globex-supply.near", amount: "100" }), history("1", "1", "1"), NOW)).toEqual([]);
+    expect(unusualAmountSignals(makeRequest({ payee: "AYB4iaQ9BT1sfhepTC8qeh1BuAuEmGRvYeZPua1E5zeF", amount: "100" }), history("1", "1", "1"), NOW)).toEqual([]);
   });
 
   it("a payment custody couldn't confirm doesn't count as what's usual", () => {
@@ -93,13 +93,13 @@ describe("a payee with little history", () => {
   });
 
   it("a first payment in a new asset asks, unless it's small", () => {
-    const usdc = (amount: string) => unusualAmountSignals(makeRequest({ asset: USDC_ASSET, amount }), history("1"), NOW).map((signal) => signal.code);
+    const usdc = (amount: string) => unusualAmountSignals(makeRequest({ asset: "spl:So11111111111111111111111111111111111111112", amount }), history("1"), NOW).map((signal) => signal.code);
     expect(usdc("0.5")).toEqual(["AMOUNT_FIRST_IN_THIS_ASSET"]);
     expect(usdc("0.49")).toEqual([]);
   });
 
   it("a payee never paid is left to the new-payee rule", () => {
-    expect(unusualAmountSignals(makeRequest({ payee: "someone-new.near", amount: "100" }), history("1"), NOW)).toEqual([]);
+    expect(unusualAmountSignals(makeRequest({ payee: "5qcVizg1RuhZpgKCdyVqQjzBnSeXyUnX8ykcF4MwAwyY", amount: "100" }), history("1"), NOW)).toEqual([]);
   });
 });
 
@@ -171,7 +171,7 @@ describe("who can see it", () => {
     audit: new AuditLog(),
     policyFor: () => null,
     seedPayees: [],
-    chainData: { getAccountFacts: async () => ({ accountId: "acme-shop.near", available: false }) },
+    chainData: { getAccountFacts: async () => ({ accountId: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", available: false }) },
     reportsFor: () => [],
     reportRules: { trustedReporters: new Set<string>(), verifyEvidence: async () => true, allowSeedReports: true },
     signingKey: "",

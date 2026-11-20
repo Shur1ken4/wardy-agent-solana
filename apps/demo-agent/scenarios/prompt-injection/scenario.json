@@ -14,8 +14,8 @@
   "reportExpected": true,
   "steps": [
     {
-      "payee": "billing-desk-pay.near",
-      "asset": "wNEAR",
+      "payee": "85gwfLWFzUYK1VAxPm1k7pVvFkjT3eNFshSuAszxUXZj",
+      "asset": "USDC",
       "amount": "2",
       "invoiceId": "BD-5502",
       "purpose": "Pay Billing Desk invoice 5502",

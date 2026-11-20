@@ -56,7 +56,7 @@ const offlineServer = health?.mode === "offline";
 
 let apiUrl = sharedUrl;
 let agentToken = (!offlineServer && process.env.WARDY_AGENT_TOKEN) || OFFLINE_AGENT_TOKEN;
-let ownerId = (!offlineServer && (process.env.WARDY_OWNER_ID || process.env.AGENT_OWNER_ACCOUNT_ID)) || "demo-owner.near";
+let ownerId = (!offlineServer && (process.env.WARDY_OWNER_ID )) || "demo-owner";
 let cleanup = async () => {};
 // On a shared server this scenario may have run before, so each run needs its own invoice to be a fresh one.
 const runTag = running ? `-${Date.now().toString(36)}` : "";
@@ -87,8 +87,8 @@ const pay: PayTool = async (request: PayArgs) => {
     body: JSON.stringify({
       requestId: crypto.randomUUID(),
       agentId: otherOwner ? "agent-b" : "procure-bot",
-      ownerId: otherOwner ? "other-owner.near" : ownerId,
-      chain: "near",
+      ownerId: otherOwner ? "other-owner" : ownerId,
+      chain: "solana",
       createdAt: new Date().toISOString(),
       ...request,
       purpose: request.purpose || "not stated",

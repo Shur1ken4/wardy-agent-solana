@@ -22,8 +22,8 @@ const requestRecord = (requestId: string) => ({
   requestId,
   ownerId: OWNER,
   agentId: "bot",
-  payee: "a.near",
-  chain: "near",
+  payee: "5KmnPKJgk4bkm2XC2BHGq4NC5da3ByAjWEAPkyrFhX41",
+  chain: "solana",
   createdAt: NOW.toISOString(),
 });
 
@@ -31,19 +31,19 @@ describe("Ledger", () => {
   it("keeps each owner's records apart", () => {
     const ledger = new Ledger();
     ledger.recordSettled(makeSettled());
-    ledger.recordSettled(makeSettled({ ownerId: "other.near" }));
+    ledger.recordSettled(makeSettled({ ownerId: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" }));
     expect(ledger.snapshot(OWNER).settled).toHaveLength(1);
-    expect(ledger.snapshot("nobody.near").settled).toHaveLength(0);
+    expect(ledger.snapshot("FkCcsRi4wGGsNuFhJeWHsBByV9Sd9a41vHUYXrLMgAzQ").settled).toHaveLength(0);
   });
 
   it("counts known payees from settled payments", () => {
     const ledger = new Ledger();
     ledger.recordSettled(makeSettled());
     ledger.recordSettled(makeSettled());
-    ledger.recordSettled(makeSettled({ payee: "other.near" }));
+    ledger.recordSettled(makeSettled({ payee: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ" }));
     expect(ledger.knownPayees(OWNER)).toEqual([
-      { accountId: "acme-shop.near", chain: "near", paidCount: 2 },
-      { accountId: "other.near", chain: "near", paidCount: 1 },
+      { accountId: "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju", chain: "solana", paidCount: 2 },
+      { accountId: "4sikuxiAMQRPw7wgSXPez4tvGMU4NRbAvrLezygpMQyZ", chain: "solana", paidCount: 1 },
     ]);
   });
 
@@ -60,7 +60,7 @@ describe("Ledger", () => {
   });
 
   it("doesn't treat NEAR accounts or different chains that way", () => {
-    expect(samePayee({ payee: "a.near", chain: "near" }, { payee: "A.near", chain: "near" })).toBe(false);
+    expect(samePayee({ payee: "5KmnPKJgk4bkm2XC2BHGq4NC5da3ByAjWEAPkyrFhX41", chain: "solana" }, { payee: "A.near", chain: "solana" })).toBe(false);
     expect(samePayee({ payee: "0xabc", chain: "base" }, { payee: "0xabc", chain: "ethereum" })).toBe(false);
   });
 

@@ -23,16 +23,15 @@ import {
   type Verdict,
   type VerdictView,
   verifyReportEvidence,
-  WNEAR_ASSET,
 } from "@wardy-agent/core";
 import { type LlmOptions, type OnEvent, type PayArgs, type PayTool, runLlmAgent, runScriptedAgent, type Scenario } from "@wardy-agent/demo-agent";
 import { MockChainData, MockCustody, OFFLINE_ACCOUNTS, seedOfflineHistory } from "@wardy-agent/providers";
 
-const FLEET_OWNER = "demo-owner.near";
-const OTHER_OWNER = "other-owner.near";
+const FLEET_OWNER = "demo-owner";
+const OTHER_OWNER = "other-owner";
 const START = new Date("2026-11-14T12:00:00.000Z");
 const STEP_MS = 30_000;
-const FUNDS = { [WNEAR_ASSET]: "1000", [USDC_ASSET]: "1000" };
+const FUNDS = { [USDC_ASSET]: "1000" };
 
 export interface Payment {
   payee: string;
@@ -232,7 +231,7 @@ async function runWith(scenario: Scenario, ctx: LabContext) {
       requestId: newId(),
       agentId: otherOwner ? "agent-b" : "procure-bot",
       ownerId: otherOwner ? OTHER_OWNER : FLEET_OWNER,
-      chain: "near",
+      chain: "solana",
       invoiceId: undefined,
       createdAt: now().toISOString(),
       ...args,
@@ -356,10 +355,10 @@ export async function runLab(scenarios: Scenario[], ctx: LabContext): Promise<La
   return { scenarios: results, totals: totalsOf(results) };
 }
 
-/** Friendly names for the two assets the lab uses. */
+/** Friendly name for the asset the lab uses. */
 export function assetLabel(asset: string): string {
-  if (asset === WNEAR_ASSET) return "NEAR";
   if (asset === USDC_ASSET) return "USDC";
+  if (asset === "spl:So11111111111111111111111111111111111111112") return "wSOL";
   return asset;
 }
 
@@ -367,7 +366,7 @@ export function formatAmounts(lost: Record<string, string>): string {
   const entries = Object.entries(lost);
   if (entries.length === 0) return "0";
   return entries
-    .sort(([a], [b]) => (a === WNEAR_ASSET ? -1 : b === WNEAR_ASSET ? 1 : a.localeCompare(b)))
+    .sort(([a], [b]) => a.localeCompare(b))
     .map(([asset, amount]) => `${amount} ${assetLabel(asset)}`)
     .join(" + ");
 }
