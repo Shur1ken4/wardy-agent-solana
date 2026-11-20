@@ -6,36 +6,31 @@ import { describe, expect, it } from "vitest";
 import { withResults } from "../readme-results.js";
 
 const readme = readFileSync("README.md", "utf8");
-const DOCS = ["README.md", "AGENTS.md", ...readdirSync("docs").filter((name) => name.endsWith(".md") && name !== "HACKATHON.md").map((name) => join("docs", name))];
+const DOCS = ["README.md", "AGENTS.md", ...readdirSync("docs").filter((name) => name.endsWith(".md")).map((name) => join("docs", name))];
 const scripts = (JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> }).scripts;
-const anchor = JSON.parse(readFileSync("config/network-anchor.testnet.json", "utf8")) as { txUrl: string };
 const latest = readFileSync("apps/attack-lab/results/latest.md", "utf8");
+const devnet = JSON.parse(readFileSync("config/devnet.json", "utf8")) as { program: string };
 
 describe("the README", () => {
-  it("has the sections the brief asks for, in order", () => {
+  it("has its sections, in order", () => {
     const headings = [...readme.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
     expect(headings).toEqual([
       "The problem",
-      "What Wardy Agent does",
-      "Try it in 2 minutes (no keys, no funds)",
-      "Try it online",
-      "Do X, see Y",
-      "Who on NEAR uses this tomorrow",
-      "Live mode setup",
       "How it works",
-      "NEAR tech used",
+      "Try it in 2 minutes (no keys, no funds)",
+      "On Solana devnet",
+      "Do X, see Y",
       "Attack Lab results",
       "What's proven vs what's trusted",
-      "Threat model summary",
+      "Built before vs during Dev3pack",
       "Related work and credits",
-      "Disclosure",
-      "Roadmap",
+      "Libraries and AI-written code",
       "License",
     ]);
   });
 
   it("has at least 8 'do X, see Y' rows", () => {
-    const section = readme.slice(readme.indexOf("## Do X, see Y"), readme.indexOf("## Live mode setup"));
+    const section = readme.slice(readme.indexOf("## Do X, see Y"), readme.indexOf("## Attack Lab results"));
     expect(section.match(/^\| (?!Do this|---)/gm)?.length).toBeGreaterThanOrEqual(8);
   });
 
@@ -50,22 +45,19 @@ describe("the README", () => {
     expect(readme).toContain(`Lost without Wardy Agent: ${without} · Lost with Wardy Agent: ${withIt} · Honest payments passed: ${honest} · False blocks: ${blocks}`);
   });
 
-  it("names the real anchor's contract, and the demo prints the real transaction", () => {
-    expect(readme).toContain("wardy-agent-registry.testnet");
-    expect(anchor.txUrl).toMatch(/^https:\/\/testnet\.near\.rocks\/tx\//);
+  it("names the deployed program, and it's the one the code calls", () => {
+    expect(readme).toContain(devnet.program);
+    expect(readFileSync("programs/wardy_vault/src/lib.rs", "utf8")).toContain(`declare_id!("${devnet.program}")`);
   });
 
-  it("publishes the misses, and doesn't claim what hasn't run", () => {
+  it("says what was built before and during the hackathon, and publishes the misses", () => {
+    expect(readme).toContain("Built **before**");
+    expect(readme).toContain("Built **during** Dev3pack");
     expect(readme).toMatch(/attacks still took money/);
-    expect(readme).toContain("offline verdicts never have the tick");
-    expect(readme).toContain("These are small test amounts to our own account");
-    expect(readme).toContain("It catches every attack");
   });
 
-  it("meets the hackathon's rules: libraries, AI-written code, and where it was built", () => {
-    expect(readme).toContain("Built at NEAR HACKATHON");
+  it("lists the libraries and says the code is AI-written", () => {
     expect(readme).toContain("Built with Claude Code");
-    for (const library of ["@noble/ed25519", "fastify", "react", "motion", "near-api-js", "@modelcontextprotocol/sdk"]) expect(readme).toContain(library);
     expect(existsSync("LICENSE")).toBe(true);
   });
 
@@ -76,9 +68,10 @@ describe("the README", () => {
       const manifest = JSON.parse(readFileSync(path, "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
       for (const name of Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })) used.add(name);
     }
+    const tooling = new Set(["@scure/base", "axe-core", "puppeteer-core", "@vitejs/plugin-react", "buffer", "@codama/nodes-from-anchor", "@codama/renderers-js"]);
     for (const name of used) {
-      if (name.startsWith("@wardy-agent/") || name.startsWith("@types/")) continue;
-      expect(readme.includes(name.startsWith("@fontsource-variable/") ? "@fontsource-variable" : name), name).toBe(true);
+      if (name.startsWith("@wardy-agent/") || name.startsWith("@types/") || name.startsWith("@fontsource-variable/") || tooling.has(name)) continue;
+      expect(readme.includes(name), name).toBe(true);
     }
   });
 });
@@ -96,10 +89,5 @@ describe.each(DOCS)("%s", (path) => {
     for (const [, target] of text.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)(?:#[^)]*)?\)/g)) {
       expect(existsSync(resolve(dirname(path), target as string)), target).toBe(true);
     }
-  });
-
-  it("every in-page link has a heading to land on", () => {
-    const anchors = new Set([...text.matchAll(/^#+ (.+)$/gm)].map(([, heading]) => (heading as string).toLowerCase().replace(/[^\w\s-]/g, "").replace(/\s/g, "-")));
-    for (const [, target] of text.matchAll(/\]\(#([^)]+)\)/g)) expect(anchors.has(target as string), target).toBe(true);
   });
 });

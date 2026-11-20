@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { AuditLog, OFFLINE_TEST_SIGNING_KEY, publicKeyOf, verifyAuditLines } from "@wardy-agent/core";
 
-const path = process.argv[2] ?? ".data/audit.jsonl";
+const path = process.argv[2] ?? ".data/offline/audit.jsonl";
 
 if (!existsSync(path)) {
   console.log(`No audit log at ${path} yet. Payments create one as they're checked.`);

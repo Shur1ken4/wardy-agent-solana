@@ -61,7 +61,7 @@ async function record() {
         PaymentRequestSchema.parse({
           requestId: crypto.randomUUID(),
           agentId: "recorder",
-          ownerId: "recorder.near",
+          ownerId: "recorder",
           payee: step.payee,
           asset: step.asset,
           amount: step.amount,

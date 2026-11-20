@@ -9,7 +9,7 @@ const server = join(root, "apps", "mcp", "src", "index.ts");
 const env = {
   WARDY_API_URL: "http://127.0.0.1:8787",
   WARDY_AGENT_TOKEN: "offline-agent-token",
-  WARDY_OWNER_ID: "demo-owner.near",
+  WARDY_OWNER_ID: "demo-owner",
   WARDY_WORKER_NAME: "claude",
 };
 
