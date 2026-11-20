@@ -1,6 +1,9 @@
 # Wardy Agent on Solana: plan
 
-Draft, 2026-11-19. Nothing here is built yet. The NEAR project (`~/Near hackathon`) is untouched and stays that way.
+Started 2026-11-19. The NEAR project (`~/Near hackathon`) is untouched and stays that way.
+
+**Status, 2026-11-20:** the port runs end to end. Vault program on devnet, engine and detectors on Solana, Wardy
+Network flags on chain, dashboard, MCP, Attack Lab, README and CI. Next: see [FEATURES.md](FEATURES.md).
 
 ## The hackathon (checked on hack.dev3pack.xyz/faq, 2026-11-19)
 
