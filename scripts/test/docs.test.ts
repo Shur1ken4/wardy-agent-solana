@@ -19,6 +19,8 @@ describe("the README", () => {
       "How it works",
       "Try it in 2 minutes (no keys, no funds)",
       "On Solana devnet",
+      "For agent developers: x402 in one line",
+      "The owner's phone",
       "Do X, see Y",
       "Attack Lab results",
       "What's proven vs what's trusted",
