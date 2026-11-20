@@ -1,0 +1,15 @@
+{
+  "cluster": "devnet",
+  "program": "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ",
+  "demoDollarMint": "USDnJ5cM7FYPeUxCgKwAANiEP6pDvTUgjLkncZX6DvV",
+  "demoOwner": "Fn9tuC1iTQeYzKd9vNDN1mFP8P1HM9ZkNefnGNxHvo4m",
+  "demoGuard": "AsKV3VBP76xoGSoLeBeyzSnRfodFy5ghRdsouLhCLbnn",
+  "demoVault": "dtaptAALAmSKuUTTKYDPjrkE8xpHiNa2YUsjRcx5pvq",
+  "firstLoop": {
+    "date": "2026-11-20",
+    "heldThenApproved": "4yEJrA9mw7MhzVhPMxVk2Q9HHGnJRHH4x3iJh6cBxXL2dU8XMjPPeGmYyGvTeQzFgo9bMnLyToSKaJqC7DcdeBHV",
+    "allowed": "47DMVG42UKuB8jFA7SaErxnM3YPq3d1216LkdnGMZu3Fq11rVFhC7R3g8i2Fb5KXPzSSkEPxakrFob7QFXTQcREJ",
+    "guardDoublePay": "refused by the program: invoice_already_paid",
+    "guardOverCap": "refused by the program: OverPerPaymentCap"
+  }
+}
