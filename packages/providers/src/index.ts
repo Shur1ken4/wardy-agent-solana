@@ -23,3 +23,4 @@ export { type FlagResult, type OnChainFlag, readFlag, SolanaNetworkPublisher } f
 export { NotSentError } from "./solana/client.js";
 export { type ChainFreezeResult, VaultFreezer } from "./solana/freeze.js";
 export { AdoptError, checkAdoptable, topUp } from "./solana/adopt.js";
+export { sweepToVault } from "./solana/sweep.js";

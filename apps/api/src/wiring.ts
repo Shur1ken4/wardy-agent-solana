@@ -47,6 +47,7 @@ import {
   SolanaVaultCustody,
   type ChainFreezeResult,
   checkAdoptable,
+  sweepToVault,
   topUp,
   VaultFreezer,
 } from "@wardy-agent/providers";
@@ -104,6 +105,8 @@ export interface Wiring {
   adoptVault?: (owner: string) => Promise<NonNullable<Wiring["vault"]>>;
   /** x402 offers waiting to be paid, by request id. */
   x402Plans: X402Plans;
+  /** Devnet: send whatever the x402 spender still holds back to the vault. */
+  sweepSpender?: () => Promise<{ returned: string; txHash?: string }>;
 }
 
 type Env = Record<string, string | undefined>;
@@ -206,6 +209,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   let freezer: VaultFreezer | undefined;
   let vaultFacts: Wiring["vault"];
   let adoptVault: Wiring["adoptVault"];
+  let sweepSpender: Wiring["sweepSpender"];
   let flagFor: ((payee: string, chain: string) => ReturnType<typeof readFlag>) | undefined;
   const seedPayees: readonly string[] = SEED_PAYEES;
 
@@ -254,6 +258,13 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
       freezer = new VaultFreezer({ rpcUrl, cluster: "devnet", owner: setup.owner, guard, ...(demoOwns ? { ownerKey: demoKey } : {}) });
       vaultFacts = { cluster: "devnet", program: "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ", owner: setup.owner, vault: setup.vault, mint: setup.mint, guard: guard.address };
       const setupFile = env.WARDY_DEVNET_FILE || DEVNET_FILE;
+      if (setup.spenderKey) {
+        const spenderKey = await signerFromJson(JSON.stringify(setup.spenderKey));
+        sweepSpender = async () => {
+          const { returned, txHash } = await sweepToVault(reader, { spender: spenderKey, guard, mint: setup.mint, vault: (vaultFacts as NonNullable<Wiring["vault"]>).vault });
+          return { returned: (Number(returned) / 1e6).toString(), ...(txHash ? { txHash } : {}) };
+        };
+      }
       adoptVault = async (owner: string) => {
         const { vault } = await checkAdoptable(reader, owner, { guard: guard.address, mint: setup.mint });
         (baseCustody as SolanaVaultCustody).setOwner?.(owner);
@@ -361,5 +372,6 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     ...(vaultFacts ? { get vault() { return vaultFacts; } } : {}),
     ...(adoptVault ? { adoptVault } : {}),
     x402Plans,
+    ...(sweepSpender ? { sweepSpender } : {}),
   };
 }

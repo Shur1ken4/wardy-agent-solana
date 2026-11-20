@@ -64,6 +64,27 @@ npm run loop:devnet
 copy of its address blocked and flagged on Solana, another owner's agent refused, and the vault refusing Wardy Agent's
 own key three times (double payment, over the cap, flagged payee).
 
+## For agent developers: x402 in one line
+
+Any agent that pays x402 APIs (the standard behind the Solana Foundation's pay-kit) can pay through Wardy Agent instead
+of holding a wallet:
+
+```ts
+import { createWardyFetch } from "@wardy-agent/x402";
+const fetch = createWardyFetch({ wardyUrl, agentToken });
+await fetch("https://api.example/data"); // a 402 is checked first, then paid from the vault, or refused
+```
+
+On ALLOW the vault pays exactly the amount to Wardy Agent's spender, which signs the standard x402 `exact` payment;
+the seller's facilitator sends it. If a seller doesn't settle, the money goes back to the vault. `npm run x402:demo`
+shows an honest API paid and five dishonest ones stopped; `npm run x402:devnet` does it with real devnet transactions.
+
+## The owner's phone
+
+`/phone` (and the Seeker app in `apps/seeker-android`, built with `solana-mobile webshell`) shows Wardy, the payments
+waiting for you, and one Freeze button that freezes the vault on Solana. Connect your wallet and make the phone the
+vault's owner: after that only your fingerprint can unfreeze it, not even Wardy Agent's server.
+
 ## Do X, see Y
 
 | Do this | See this |
@@ -72,6 +93,9 @@ own key three times (double payment, over the cap, flagged payee).
 | `npm test` | About 1,400 tests, including the vault program in LiteSVM |
 | `npm run loop:devnet` | Real devnet transactions, and the program refusing the guard key |
 | `npm run setup:check` | Is the devnet program, vault and guard ready |
+| `npm run x402:demo` | An agent buying from six x402 APIs: the honest one paid, five attacks stopped |
+| `npm run x402:devnet` | The same, with real x402 payments settled on devnet |
+| `npm run dev`, then open `/phone` | The owner's phone: Wardy, held payments, Freeze |
 | `npm run dev`, then **Play demo traffic** | Verdicts arriving live, with reasons |
 | On the dashboard, open a BLOCK | The poisoned address, character by character |
 | `npm run agent -- --scenario lookalike` | A gullible agent asking Wardy Agent to pay a scam |
@@ -166,9 +190,14 @@ Built **before** (for NEAR HACKATHON, Nov 2026, our own project): the TypeScript
 verdicts, audit log, Attack Lab, API, MCP server and dashboard. The first commit of this repo imports that code
 unchanged, so the difference is visible in git.
 
+Also built **before**, for Solana Mobile's CLOCK IN hackathon (Oct 2026), Shurik's own app
+[seeker-shield](https://github.com/Shur1ken4/seeker-shield): the Wardy mascot and the Mobile Wallet Adapter setup on the
+phone are copied from it, and the Seeker APK is packaged the same way. That repo is unchanged.
+
 Built **during** Dev3pack: the vault program (Anchor), its client and tests, Solana custody, Solana account history,
 address-poisoning and token-impersonation detectors, the Wardy Network on Solana (flag accounts the vault reads), the
-devnet setup and loop, and every Solana scenario. NEAR-only code (custody, wallet sign-in, hosting) was removed.
+devnet setup and loop, every Solana scenario, the x402 package and demo seller, the phone app and its vault
+takeover, and the Seeker Android shell. NEAR-only code (custody, wallet sign-in, hosting) was removed.
 
 ## Related work and credits
 

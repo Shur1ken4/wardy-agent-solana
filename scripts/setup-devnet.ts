@@ -35,7 +35,7 @@ const funder = await signerFromJson(readFileSync(join(homedir(), ".config/solana
 const mintKey = await signerFromJson(readFileSync(join(homedir(), ".config/solana/wardy-demo-usd-mint.json"), "utf8"));
 if (mintKey.address !== DEMO_USDC_MINT) throw new Error("The demo mint key doesn't match DEMO_USDC_MINT in packages/core/src/assets.ts.");
 
-type Saved = { cluster: "devnet"; rpcUrl: string; mint: string; owner: string; ownerKey: number[]; guardKey: number[]; vault: string };
+type Saved = { cluster: "devnet"; rpcUrl: string; mint: string; owner: string; ownerKey: number[]; guardKey: number[]; vault: string; spenderKey: number[] };
 const saved: Partial<Saved> = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : {};
 
 async function keyFrom(bytes: number[] | undefined): Promise<{ signer: KeyPairSigner; bytes: number[] }> {
@@ -55,8 +55,11 @@ async function balance(of: string): Promise<bigint> {
 
 const owner = await keyFrom(saved.ownerKey);
 const guard = await keyFrom(saved.guardKey);
+// Receives one x402 payment's worth from the vault at a time, then signs the x402 payment. Needs no SOL: sellers pay fees.
+const spender = await keyFrom(saved.spenderKey);
 console.log(`Owner (the agent's human):  ${owner.signer.address}`);
 console.log(`Guard (Wardy Agent's key):  ${guard.signer.address}`);
+console.log(`x402 spender:               ${spender.signer.address}`);
 
 // 1. A little SOL for fees: the owner opens the vault, the guard pays for receipts and payees' token accounts.
 const funderBalance = await balance(funder.address);
@@ -85,7 +88,9 @@ if (!mintAccount.value) {
 }
 
 // 3. The vault, with the owner's caps, and Wardy Agent's guard as the only key that can ask it to pay.
-const [vault] = await findVaultPda({ owner: owner.signer.address });
+// Once a phone has taken the vault over, keep pointing at its vault: this script never takes it back.
+const vaultOwner = saved.owner && saved.owner !== owner.signer.address ? address(saved.owner) : owner.signer.address;
+const [vault] = await findVaultPda({ owner: vaultOwner });
 if (!(await fetchMaybeVault(rpc, vault)).exists) {
   await solana.send(owner.signer, [
     await getInitVaultInstructionAsync({ owner: owner.signer, mint, guard: guard.signer.address, perPaymentCap: 5n * USD, dailyCap: 40n * USD }),
@@ -110,6 +115,6 @@ const [ownerToken] = await findAssociatedTokenPda({ mint, owner: owner.signer.ad
 await solana.send(owner.signer, [getCreateAssociatedTokenIdempotentInstruction({ payer: owner.signer, ata: ownerToken, owner: owner.signer.address, mint })]);
 
 mkdirSync(".data/devnet", { recursive: true });
-const out: Saved = { cluster: "devnet", rpcUrl: RPC, mint, owner: owner.signer.address, ownerKey: owner.bytes, guardKey: guard.bytes, vault };
+const out: Saved = { cluster: "devnet", rpcUrl: RPC, mint, owner: vaultOwner, ownerKey: owner.bytes, guardKey: guard.bytes, vault, spenderKey: spender.bytes };
 writeFileSync(FILE, `${JSON.stringify(out, null, 2)}\n`, { mode: 0o600 });
 console.log(`\nSaved to ${FILE} (git-ignored). Now run: WARDY_MODE=devnet npm run dev`);

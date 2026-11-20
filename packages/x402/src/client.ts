@@ -69,6 +69,9 @@ export function createWardyFetch(options: WardyFetchOptions): typeof fetch {
 
     const headers = new Headers(init?.headers);
     headers.set(HEADER_SIGNATURE, answer.paymentSignature);
-    return base(input, { ...init, headers });
+    const paid = await base(input, { ...init, headers });
+    // Still 402 after paying: the seller didn't settle, so Wardy Agent sends the money back to the vault.
+    if (paid.status === 402) await wardy(`/v1/x402/${answer.verdictId}/unsettled`, { method: "POST", body: "{}" }).catch(() => undefined);
+    return paid;
   }) as typeof fetch;
 }

@@ -100,6 +100,8 @@ export interface AppOptions {
   adoptVault?: (owner: string) => Promise<VaultFacts>;
   /** x402: offers an agent handed over, waiting to be paid. */
   x402?: X402Plans;
+  /** Devnet: return what the x402 spender holds to the vault, after a seller didn't settle. */
+  sweepSpender?: () => Promise<{ returned: string; txHash?: string }>;
 }
 
 export interface VaultFacts {
@@ -262,6 +264,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const verdict = await tenant.service.pay(payment);
     options.x402.link(verdict.verdictId, requestId);
     return { ...tenant.service.view(verdict), paymentSignature: options.x402.get(requestId)?.paymentSignature ?? null };
+  });
+
+  // The agent says the seller didn't settle: whatever the spender holds goes back to the vault. Moves money only home.
+  app.post("/v1/x402/:id/unsettled", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
+    agentOf(request);
+    VerdictIdParams.parse(request.params);
+    return { refund: options.sweepSpender ? await options.sweepSpender() : null };
   });
 
   app.get("/v1/x402/:id", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (request) => {
