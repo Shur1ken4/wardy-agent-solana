@@ -51,6 +51,22 @@ These three make the demo a full security workflow (prevent, detect, contain, tr
 4. **After** a loss: freeze, trace, evidence pack. Firewalls stop at "blocked".
 5. A **neutral layer** across wallets and x402, not tied to one wallet vendor.
 
+## 3b. What Web3 security companies do, and what we take from them
+
+Read 2026-11-23, from vendor pages and comparisons (vendor claims, not tested by us).
+
+| Pattern | Who does it | What we build from it | Doable for us? |
+|---|---|---|---|
+| **Screening** a counterparty before transacting: sanctions, hacks, scams | [Elliptic](https://www.elliptic.co/products/) Lens, Chainalysis KYT, [Merkle Science](https://www.merklescience.com/blog/new-capabilities-in-risk-and-compliance) Compass | A sanctions check on every payee, from the public OFAC list of crypto addresses, plus our own Wardy Network. Optional later: their APIs as a paid data source | Yes, the public list is free |
+| **Continuous monitoring and watchlists**: alert when an address's status changes | Merkle Science Compass, Elliptic Navigator | **Watchtower:** re-check every payee you've paid; if one is later flagged, or many agents see its address change, alert and hold | Yes |
+| **Investigation and tracing**: follow funds across wallets | Elliptic Investigator, Merkle Science Tracker, Chainalysis Reactor | **Trace** in the Incident screen: two hops of where the money went (built 2026-11-23) | Yes, small scale. Their address clustering and labels are a data moat we won't copy |
+| **Automated response**: detect, then pause or block within seconds | [Hypernative](https://hypernative.io/products/onchain-monitoring), Chainalysis Hexagate, [Forta](https://forta.org/blog/preventing-smart-contract-exploits-with-automatic-pausing) | **Auto-freeze rules**: e.g. three BLOCKs in ten minutes, or a decoy key used, freezes the vault on Solana by itself | Yes, the freeze already exists |
+| **Case management and reports** for compliance teams | Merkle Science Compass, Elliptic | **Evidence pack**: signed verdicts, audit chain, transactions and trace, in one file | Yes |
+
+**Where we stand among them:** they serve exchanges, banks and investigators, mostly *after* money moved, and their
+pricing is sales-led. We sit *inside* an agent's payment path, *before* money moves, for small teams, with open rules.
+Their data could become one of our inputs later; their clustering is not something to rebuild.
+
 ## 4. Who we sell to (ICP)
 
 **Beachhead: small teams that let an agent spend real stablecoins on Solana.** AI-native startups and crypto shops
