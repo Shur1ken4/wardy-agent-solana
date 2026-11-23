@@ -67,6 +67,7 @@ export function Header({ path }: { path: string }) {
           {health ? <span className="policy-chip">{policyChipText(health.mode, health.provider)}</span> : null}
           {policy ? <span className="owner" title={policy.ownerId}>{policy.ownerId.length > 16 ? `${policy.ownerId.slice(0, 4)}…${policy.ownerId.slice(-4)}` : policy.ownerId}</span> : null}
           {signedIn ? <button type="button" className="btn btn-freeze" onClick={signOut}>Sign out</button> : null}
+          {health ? <Link className="btn btn-secondary btn-incident" to="/incident">Incident</Link> : null}
           <FreezeButton />
         </div>
       </div>

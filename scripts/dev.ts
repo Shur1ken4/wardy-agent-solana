@@ -66,6 +66,7 @@ try {
     ...(wiring.adoptVault ? { adoptVault: wiring.adoptVault } : {}),
     x402: wiring.x402Plans,
     ...(wiring.sweepSpender ? { sweepSpender: wiring.sweepSpender } : {}),
+    ...(wiring.trace ? { trace: wiring.trace } : {}),
     service,
     network: wiring.network,
     reporting: wiring.reporting,

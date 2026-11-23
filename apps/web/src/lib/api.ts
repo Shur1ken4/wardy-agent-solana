@@ -109,6 +109,43 @@ export interface AuditView {
   records: AuditRecord[];
 }
 
+export interface IncidentTraceNode {
+  wallet: string;
+  amount?: string;
+  tx?: string;
+  at?: string;
+  payments?: number;
+  next: IncidentTraceNode[];
+  stopped?: string;
+}
+
+export interface IncidentPayment {
+  verdictId: string;
+  createdAt: string;
+  payee: string;
+  amount: string;
+  asset: string;
+  decision: string;
+  riskScore: number;
+  reason: string;
+  status: string | null;
+  txHash?: string;
+  signature: string;
+}
+
+export interface IncidentPack {
+  kind: "wardy-agent-incident-pack";
+  version: 1;
+  generatedAt: string;
+  window: { from: string; to: string; hours: number };
+  containment: { frozen: true; chain?: { frozen: boolean; txHash?: string; url?: string; note?: string } };
+  paid: IncidentPayment[];
+  held: IncidentPayment[];
+  blocked: IncidentPayment[];
+  traces: { payee: string; trace: IncidentTraceNode | null; note?: string }[];
+  audit: { valid: boolean; entries: number; signaturesChecked: number };
+}
+
 /** Which vault a devnet server pays from, and its guard. Public facts. */
 export interface VaultFacts {
   cluster: string;
@@ -138,6 +175,7 @@ export const api = {
   approvalLink: (id: string) => call<{ approvalUrl: string; expiresAt: string }>(`/v1/approvals/${encodeURIComponent(id)}/link`, { method: "POST" }),
   freeze: () => call<{ frozen: boolean }>("/v1/freeze", { method: "POST" }),
   vault: () => call<{ vault: VaultFacts | null }>("/v1/vault"),
+  incident: (hours = 24) => postJson<IncidentPack>("/v1/incident", { hours }),
   adoptVault: (owner: string) => postJson<{ vault: VaultFacts }>("/v1/vault/adopt", { owner }),
   unfreeze: () => call<{ frozen: boolean }>("/v1/unfreeze", { method: "POST" }),
   lookup: (payee: string, chain = "solana") => call<PayeeLookup>(`/v1/network/payee/${encodeURIComponent(chain)}/${encodeURIComponent(payee)}`),

@@ -49,6 +49,8 @@ import {
   checkAdoptable,
   sweepToVault,
   topUp,
+  type TraceHop,
+  traceFunds,
   VaultFreezer,
 } from "@wardy-agent/providers";
 
@@ -105,6 +107,8 @@ export interface Wiring {
   adoptVault?: (owner: string) => Promise<NonNullable<Wiring["vault"]>>;
   /** x402 offers waiting to be paid, by request id. */
   x402Plans: X402Plans;
+  /** Devnet: follow where money paid to a wallet went next. */
+  trace?: (wallet: string, since: Date) => Promise<TraceHop>;
   /** Devnet: send whatever the x402 spender still holds back to the vault. */
   sweepSpender?: () => Promise<{ returned: string; txHash?: string }>;
 }
@@ -210,6 +214,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   let vaultFacts: Wiring["vault"];
   let adoptVault: Wiring["adoptVault"];
   let sweepSpender: Wiring["sweepSpender"];
+  let trace: Wiring["trace"];
   let flagFor: ((payee: string, chain: string) => ReturnType<typeof readFlag>) | undefined;
   const seedPayees: readonly string[] = SEED_PAYEES;
 
@@ -258,6 +263,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
       freezer = new VaultFreezer({ rpcUrl, cluster: "devnet", owner: setup.owner, guard, ...(demoOwns ? { ownerKey: demoKey } : {}) });
       vaultFacts = { cluster: "devnet", program: "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ", owner: setup.owner, vault: setup.vault, mint: setup.mint, guard: guard.address };
       const setupFile = env.WARDY_DEVNET_FILE || DEVNET_FILE;
+      trace = (wallet, since) => traceFunds(wallet, { rpcUrl, mint: setup.mint, since, hops: 2, perHop: 4 });
       if (setup.spenderKey) {
         const spenderKey = await signerFromJson(JSON.stringify(setup.spenderKey));
         sweepSpender = async () => {
@@ -373,5 +379,6 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     ...(adoptVault ? { adoptVault } : {}),
     x402Plans,
     ...(sweepSpender ? { sweepSpender } : {}),
+    ...(trace ? { trace } : {}),
   };
 }

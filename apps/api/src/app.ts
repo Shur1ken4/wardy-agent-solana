@@ -8,6 +8,7 @@ import rateLimit from "@fastify/rate-limit";
 import { type NetworkSource, type PaymentService, RequestIdConflictError, ServiceError, type Verdict, type VerdictView } from "@wardy-agent/core";
 import { chooseRequirement, describeForCheck, paymentRequestFor, PaymentRequiredSchema, type X402Plans } from "@wardy-agent/x402";
 import { randomUUID } from "node:crypto";
+import { type IncidentPack, runIncident, type TraceNode } from "./incident.js";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from "fastify";
 import { z, ZodError } from "zod";
 import { LLMS_TXT } from "./llms.js";
@@ -100,6 +101,8 @@ export interface AppOptions {
   adoptVault?: (owner: string) => Promise<VaultFacts>;
   /** x402: offers an agent handed over, waiting to be paid. */
   x402?: X402Plans;
+  /** Devnet: follow where money paid to a wallet went next. */
+  trace?: (wallet: string, since: Date) => Promise<TraceNode>;
   /** Devnet: return what the x402 spender holds to the vault, after a seller didn't settle. */
   sweepSpender?: () => Promise<{ returned: string; txHash?: string }>;
 }
@@ -119,6 +122,7 @@ const X402Body = z.strictObject({
   agentId: z.string().min(1).max(64).default("x402-agent"),
   requestId: z.uuid().optional(),
 });
+const IncidentBody = z.strictObject({ hours: z.number().int().min(1).max(24 * 7).default(24) });
 const AdoptBody = z.strictObject({ owner: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, "must be a Solana address") });
 const LimitQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) });
 const PayeeParams = z.object({ chain: z.string().min(1).max(32), payee: z.string().min(1).max(128) });
@@ -388,6 +392,23 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     ownerOf(request).service.unfreeze();
     const chain = options.chainFreeze ? await options.chainFreeze(false) : undefined;
     return { frozen: false, ...(chain ? { chain } : {}) };
+  });
+
+  // The Incident button. Freezes first, then gathers the evidence. The owner's credential only.
+  let lastIncident: IncidentPack | null = null;
+  app.post("/v1/incident", { config: { rateLimit: { max: 6, timeWindow: "1 minute" } } }, async (request) => {
+    const { service } = ownerOf(request);
+    const { hours } = IncidentBody.parse(request.body ?? {});
+    lastIncident = await runIncident(
+      { service, ...(options.chainFreeze ? { chainFreeze: options.chainFreeze } : {}), ...(options.trace ? { trace: options.trace } : {}), ...(options.vault ? { vault: options.vault } : {}) },
+      hours,
+    );
+    return lastIncident;
+  });
+
+  app.get("/v1/incident", async (request) => {
+    ownerOf(request);
+    return { pack: lastIncident };
   });
 
   app.get("/v1/vault", async (request) => {

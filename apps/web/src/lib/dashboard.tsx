@@ -52,6 +52,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/policy": "Policy",
   "/attack-lab": "Attack Lab",
   "/network": "Wardy Network",
+  "/incident": "Incident",
   "/agents": "For agents",
 };
 const HIDDEN_REFRESH_MS = 30_000;

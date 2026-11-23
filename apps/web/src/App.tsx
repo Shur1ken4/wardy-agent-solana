@@ -10,6 +10,7 @@ import { useLocation, withVerdict, navigate } from "./lib/router";
 import { Agents } from "./screens/Agents";
 import { Approve } from "./screens/Approve";
 import { AttackLab } from "./screens/AttackLab";
+import { Incident } from "./screens/Incident";
 import { Live } from "./screens/Live";
 import { Network } from "./screens/Network";
 import { Policy } from "./screens/Policy";
@@ -52,6 +53,8 @@ function Console() {
         return <Network />;
       case "/agents":
         return <Agents />;
+      case "/incident":
+        return <Incident />;
       default:
         return <NotFound />;
     }

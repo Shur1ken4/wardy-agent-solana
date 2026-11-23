@@ -526,3 +526,11 @@ details > summary:hover { color: var(--ink); }
 .phone-wallet-line { margin: 0; font-size: 14px; color: var(--muted); text-align: center; }
 .phone-wallet-actions { display: grid; gap: 8px; }
 .phone-notice { margin: 0; text-align: center; font-size: 14px; color: var(--muted); }
+
+/* Incident: four steps, top to bottom, in the order a responder works. */
+.incident-steps { display: grid; gap: 14px; }
+.incident-start { display: grid; gap: 10px; max-width: 520px; }
+.incident-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.incident-tree { list-style: none; margin: 6px 0 0; padding-left: 18px; border-left: 1px solid var(--line); display: grid; gap: 6px; }
+.incident-amount { color: var(--muted); }
+.btn-incident { border-color: var(--block-bg); color: #ffb48a; }
