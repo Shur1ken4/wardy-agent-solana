@@ -9,6 +9,7 @@ import { assetLabel, formatAmount, lookalikeSignal, payeeParts, shortHash, timeO
 import { openReview } from "../lib/holdAlerts";
 import { Link, withVerdict } from "../lib/router";
 import type { VerdictView } from "@wardy-agent/core";
+import { WatchtowerPanel } from "../components/WatchtowerPanel";
 
 const PROGRAM_ID = "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ";
 const PROGRAM_URL = `https://explorer.solana.com/address/${PROGRAM_ID}?cluster=devnet`;
@@ -134,7 +135,7 @@ function FeedRow({ verdict }: { verdict: VerdictView }) {
 }
 
 export function Live() {
-  const { health, verdicts, holds, live, stats } = useDashboard();
+  const { health, verdicts, holds, live, stats, needsCredential } = useDashboard();
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -192,6 +193,10 @@ export function Live() {
           <li><span className="chip chip-block">BLOCK</span> Refused: it breaks, and nothing is paid</li>
         </ul>
         <Tiles />
+      </div>
+
+      <div className="section">
+        <WatchtowerPanel enabled={Boolean(health) && !needsCredential} />
       </div>
 
       {holds.length > 0 ? (

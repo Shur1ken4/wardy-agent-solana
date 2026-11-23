@@ -537,3 +537,10 @@ details > summary:hover { color: var(--ink); }
 .policy-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; }
 .check { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 44px; }
 .policy-preview { margin-top: 12px; }
+
+/* Watchtower: what was noticed between payments. */
+.watchtower-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.watch-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.watch-alert { border-left: 3px solid var(--hold-fg); padding: 6px 0 6px 12px; display: grid; gap: 4px; }
+.watch-critical { border-left-color: var(--block-bg); }
+.watch-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }

@@ -146,6 +146,18 @@ export interface IncidentPack {
   audit: { valid: boolean; entries: number; signaturesChecked: number };
 }
 
+export interface WatchAlert {
+  id: string;
+  kind: "payee_targeted" | "under_attack" | "payee_went_bad" | "vault_outflow";
+  at: string;
+  severity: "high" | "critical";
+  title: string;
+  detail: string;
+  payee?: string;
+  action?: string;
+  link?: string;
+}
+
 export interface PolicyPreviewResult {
   days: number;
   checked: number;
@@ -184,6 +196,8 @@ export const api = {
   vault: () => call<{ vault: VaultFacts | null }>("/v1/vault"),
   previewPolicy: (rules: { maxPerPayment: string; dailyBudget: string; approvalThreshold: string; askForNewPayees: boolean }) => postJson<PolicyPreviewResult>("/v1/policy/preview", rules),
   applyPolicy: (rules: { maxPerPayment: string; dailyBudget: string; approvalThreshold: string; askForNewPayees: boolean }) => postJson<{ policy: unknown }>("/v1/policy", rules),
+  watchtower: () => call<{ alerts: WatchAlert[] }>("/v1/watchtower"),
+  watchtowerCheck: () => postJson<{ raised: number; alerts: WatchAlert[] }>("/v1/watchtower/check", {}),
   incident: (hours = 24) => postJson<IncidentPack>("/v1/incident", { hours }),
   adoptVault: (owner: string) => postJson<{ vault: VaultFacts }>("/v1/vault/adopt", { owner }),
   unfreeze: () => call<{ frozen: boolean }>("/v1/unfreeze", { method: "POST" }),

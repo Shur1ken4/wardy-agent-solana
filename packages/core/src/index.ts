@@ -29,3 +29,4 @@ export * from "./text.js";
 export * from "./types.js";
 export * from "./detectors/token.js";
 export * from "./policyPreview.js";
+export * from "./watchtower.js";

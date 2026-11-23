@@ -67,6 +67,7 @@ try {
     x402: wiring.x402Plans,
     ...(wiring.sweepSpender ? { sweepSpender: wiring.sweepSpender } : {}),
     ...(wiring.trace ? { trace: wiring.trace } : {}),
+    watchtower: { list: (limit) => wiring.watchtower.list(limit), watchNow: wiring.watchNow },
     service,
     network: wiring.network,
     reporting: wiring.reporting,
@@ -101,6 +102,9 @@ try {
   await web.listen();
 
   const expiry = setInterval(() => service.expireHolds(), 60_000);
+  // The watchtower looks again every minute: payees that went bad, and money that left the vault without Wardy Agent.
+  const watch = setInterval(() => void wiring.watchNow().catch(() => undefined), 60_000);
+  process.on("exit", () => clearInterval(watch));
   const stop = async () => {
     clearInterval(expiry);
     await web.close();

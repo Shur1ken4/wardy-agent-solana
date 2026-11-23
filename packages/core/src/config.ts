@@ -95,6 +95,8 @@ export const SIGNALS = {
   // Wardy Network
   NETWORK_REPORTED_SCAM: { detector: "network", severity: "critical", points: 80 },
   NETWORK_REPORTED_LOOKALIKE_OF_YOUR_PAYEE: { detector: "network", severity: "critical", points: 10 },
+  // The watchtower: other addresses are imitating this payee right now, so it may have been hacked. The owner decides.
+  WATCHTOWER_PAYEE_TARGETED: { detector: "network", severity: "high", points: 20, forces: "hold" },
   // A flag in the vault program itself. The vault would refuse to pay anyway; this says so before trying.
   NETWORK_FLAGGED_ON_CHAIN: { detector: "network", severity: "critical", points: 80, forces: "block" },
 

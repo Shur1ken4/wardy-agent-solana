@@ -103,6 +103,8 @@ export interface AppOptions {
   x402?: X402Plans;
   /** Devnet: follow where money paid to a wallet went next. */
   trace?: (wallet: string, since: Date) => Promise<TraceNode>;
+  /** What Wardy Agent noticed between payments, and a way to look again now. */
+  watchtower?: { list(limit?: number): unknown[]; watchNow(): Promise<number> };
   /** Devnet: return what the x402 spender holds to the vault, after a seller didn't settle. */
   sweepSpender?: () => Promise<{ returned: string; txHash?: string }>;
 }
@@ -420,6 +422,17 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     } catch {
       throw new ServiceError(400, "invalid_policy", "Limits must be decimals above zero, such as 5 or 0.5.");
     }
+  });
+
+  app.get("/v1/watchtower", async (request) => {
+    ownerOf(request);
+    return { alerts: options.watchtower?.list(50) ?? [] };
+  });
+
+  app.post("/v1/watchtower/check", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (request) => {
+    ownerOf(request);
+    const raised = options.watchtower ? await options.watchtower.watchNow() : 0;
+    return { raised, alerts: options.watchtower?.list(50) ?? [] };
   });
 
   // The Incident button. Freezes first, then gathers the evidence. The owner's credential only.

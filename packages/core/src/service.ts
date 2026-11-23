@@ -110,6 +110,16 @@ export class PaymentService extends EventEmitter<ServiceEvents> {
     return this.currentPolicy().frozen;
   }
 
+  /** Payees the owner has really paid, for the watchtower to re-check. */
+  paidPayees(): { accountId: string; chain: string; paidCount: number }[] {
+    return this.deps.ledger.knownPayees(this.deps.fleetOwnerId).filter((payee) => payee.paidCount > 0);
+  }
+
+  /** Transactions Wardy Agent itself sent, so the vault monitor can tell them apart from anything else. */
+  ownTransactions(): Set<string> {
+    return new Set(this.deps.ledger.allVerdicts().flatMap((verdict) => (verdict.execution?.txHash ? [verdict.execution.txHash] : [])));
+  }
+
   /** What a proposed rule change would have done to the last `days` of real decisions. Changes nothing. */
   previewPolicy(proposed: OwnerPolicy, days = 30): PolicyPreview {
     const { ledger } = this.deps;

@@ -44,6 +44,8 @@ export interface CheckerDeps {
    * The payee's flag in the Wardy Network on Solana, from any Wardy Agent. Every vault refuses a flagged payee, so a
    * live flag means the payment can't be made. Null for no flag, or when the chain can't be read.
    */
+  /** The watchtower's word on a payee right now, such as "being imitated, hold". */
+  watchFor?(payee: string): Signal[];
   flagFor?(payee: string, chain: string): Promise<{ reporter: string; families: number; ownerConfirmed: boolean; revoked: boolean } | null>;
   reportRules: ReportRules;
   signingKey: string;
@@ -116,6 +118,7 @@ export async function evaluatePayment(request: PaymentRequest, deps: CheckerDeps
     // Only with an agent's credential. Anyone can send a check, and trying amounts one by one would reveal what you pay.
     ...(mode === "pay" ? unusualAmountSignals(request, snapshot, now) : []),
     ...(await networkSignals(request, reports, known, deps.reportRules)),
+    ...(deps.watchFor ? deps.watchFor(request.payee) : []),
     ...(flag && !flag.revoked
       ? [
           makeSignal("NETWORK_FLAGGED_ON_CHAIN", "Another Wardy Agent flagged this payee on Solana, so every vault refuses to pay it.", {

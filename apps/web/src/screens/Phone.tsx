@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Verdict } from "@wardy-agent/core";
 import { PhoneWallet } from "../components/PhoneWallet";
 import { WardyMascot, type WardyMood } from "../components/WardyMascot";
+import { useWatchAlerts } from "../components/WatchtowerPanel";
 import { api, type Health, OFFLINE_OWNER_CREDENTIAL, setApiCredential, type Stats } from "../lib/api";
 import { formatAmount, lookalikeSignal, payeeParts } from "../lib/format";
 
@@ -159,7 +160,12 @@ export function Phone() {
 
   const frozen = Boolean(health?.frozen);
   const needsPairing = health !== null && health.mode !== "offline" && !credential;
-  const { mood, line } = wardySays({ frozen, holds: holds.length, justBlocked, busy }, stats);
+  // Only once the phone has really loaded the owner's data, so its first request already carries the credential.
+  const alerts = useWatchAlerts(stats !== null && !needsPairing);
+  const fresh = alerts.find((alert) => alert.severity === "critical" && Date.now() - Date.parse(alert.at) < 3_600_000);
+  const said = wardySays({ frozen, holds: holds.length, justBlocked, busy }, stats);
+  // A fresh critical alert outranks everything but a freeze: the owner should see it first.
+  const { mood, line } = fresh && !frozen ? { mood: "alarmed" as const, line: fresh.title } : said;
 
   return (
     <main className="phone" id="main">

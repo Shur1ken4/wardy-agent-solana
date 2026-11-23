@@ -99,6 +99,7 @@ vault's owner: after that only your fingerprint can unfreeze it, not even Wardy 
 | `npm run x402:devnet` | The same, with real x402 payments settled on devnet |
 | `npm run dev`, then open `/phone` | The owner's phone: Wardy, held payments, Freeze |
 | `npm run dev`, then **Policy**: change a limit, **Preview last 30 days** | Which real payments the new rule would have held or blocked, before it applies |
+| `npm run dev`, **Play demo traffic**, then look at **Watchtower** on Live checks | "Your agent is under attack": several scams in a row (on devnet it freezes the vault by itself) |
 | `npm run dev`, then **Incident** | Freeze, what was paid, where it went, and an evidence pack to save |
 | `npm run dev`, then **Play demo traffic** | Verdicts arriving live, with reasons |
 | On the dashboard, open a BLOCK | The poisoned address, character by character |

@@ -25,3 +25,4 @@ export { type ChainFreezeResult, VaultFreezer } from "./solana/freeze.js";
 export { AdoptError, checkAdoptable, topUp } from "./solana/adopt.js";
 export { sweepToVault } from "./solana/sweep.js";
 export { type TraceHop, type TraceOptions, traceFunds } from "./solana/trace.js";
+export { outflowsNotBy, type VaultOutflow } from "./solana/vaultMonitor.js";

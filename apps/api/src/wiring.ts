@@ -26,6 +26,7 @@ import {
   type AccountFactsSource,
   USDC_ASSET,
   verifyReportEvidence,
+  Watchtower,
   whyOwnerCantReport,
 } from "@wardy-agent/core";
 import {
@@ -51,6 +52,7 @@ import {
   topUp,
   type TraceHop,
   traceFunds,
+  outflowsNotBy,
   VaultFreezer,
 } from "@wardy-agent/providers";
 
@@ -109,6 +111,9 @@ export interface Wiring {
   x402Plans: X402Plans;
   /** Devnet: follow where money paid to a wallet went next. */
   trace?: (wallet: string, since: Date) => Promise<TraceHop>;
+  watchtower: Watchtower;
+  /** Re-checks paid payees against the network, and the vault for money that left outside Wardy Agent. */
+  watchNow: () => Promise<number>;
   /** Devnet: send whatever the x402 spender still holds back to the vault. */
   sweepSpender?: () => Promise<{ returned: string; txHash?: string }>;
 }
@@ -215,6 +220,8 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   let adoptVault: Wiring["adoptVault"];
   let sweepSpender: Wiring["sweepSpender"];
   let trace: Wiring["trace"];
+  let vaultTokenAccount: string | undefined;
+  let rpcForWatch: string | undefined;
   let flagFor: ((payee: string, chain: string) => ReturnType<typeof readFlag>) | undefined;
   const seedPayees: readonly string[] = SEED_PAYEES;
 
@@ -264,6 +271,10 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
       vaultFacts = { cluster: "devnet", program: "BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ", owner: setup.owner, vault: setup.vault, mint: setup.mint, guard: guard.address };
       const setupFile = env.WARDY_DEVNET_FILE || DEVNET_FILE;
       trace = (wallet, since) => traceFunds(wallet, { rpcUrl, mint: setup.mint, since, hops: 2, perHop: 4 });
+      rpcForWatch = rpcUrl;
+      const { findAssociatedTokenPda, TOKEN_PROGRAM_ADDRESS } = await import("@solana-program/token");
+      const { address: toAddress } = await import("@solana/kit");
+      vaultTokenAccount = (await findAssociatedTokenPda({ mint: toAddress(setup.mint), owner: toAddress(setup.vault), tokenProgram: TOKEN_PROGRAM_ADDRESS }))[0];
       if (setup.spenderKey) {
         const spenderKey = await signerFromJson(JSON.stringify(setup.spenderKey));
         sweepSpender = async () => {
@@ -286,6 +297,13 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     await assertBalanceIsSafe(custody, env.WARDY_I_UNDERSTAND_RISK === "1");
   }
 
+  // Auto-freeze is on wherever money is real (devnet here), and off in the offline demo, which plays attacks in a row.
+  const autoFreeze = env.WARDY_AUTO_FREEZE ? env.WARDY_AUTO_FREEZE === "1" : mode !== "offline";
+  const watchtower = new Watchtower(overrides.inMemory ? undefined : join(dataDir, "watchtower.jsonl"), undefined, autoFreeze);
+  // The vault monitor watches from the first time it ran here: what happened before isn't this ledger's to explain.
+  const sinceFile = join(dataDir, "watching-since.txt");
+  if (!existsSync(sinceFile)) writeFileSync(sinceFile, new Date().toISOString());
+  const watchingSince = new Date(readFileSync(sinceFile, "utf8").trim());
   const x402Plans = new X402Plans();
   const baseCustody = custody;
   custody = new X402Custody(baseCustody, x402Plans, spender);
@@ -326,6 +344,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     ...(analyzer ? { analyzer } : {}),
     reportsFor: (payee, chain) => reports.reportsFor(payee, chain),
     ...(flagFor ? { flagFor } : {}),
+    watchFor: (payee) => watchtower.signalsFor(payee),
     reportRules,
     onBlocked: async (verdict) => {
       if (overrides.mayReport && !overrides.mayReport(verdict.payee)) return undefined;
@@ -340,6 +359,43 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     // After the #, because browsers never send that part to a server, so the token stays out of every request log.
     approvalUrl: (verdictId, token) => `${webUrl}/approve/${verdictId}#token=${token}${overrides.tenantKey ? `&t=${overrides.tenantKey}` : ""}`,
   });
+  // The watchtower sees every payment decision. Several refusals in a few minutes freeze everything at once.
+  service.on("verdict", (verdict) => {
+    const { freeze } = watchtower.observe(verdict);
+    if (freeze && !service.isFrozen()) {
+      service.freeze();
+      void chainFreezeFn?.(true);
+    }
+  });
+  const chainFreezeFn = freezer ? (frozen: boolean) => (freezer as VaultFreezer).set(frozen) : undefined;
+
+  const watchNow = async (): Promise<number> => {
+    let raised = 0;
+    // A payee the owner paid before that is now reported, or flagged on Solana.
+    raised += (
+      await watchtower.recheckPaid(service.paidPayees(), async (payee) => {
+        const lookup = await network.lookup(payee.accountId, payee.chain);
+        const flag = flagFor ? await flagFor(payee.accountId, payee.chain) : null;
+        return Boolean(lookup?.reported || (flag && !flag.revoked));
+      })
+    ).length;
+    // Money that left the vault without Wardy Agent: the owner, or someone with the owner's key.
+    if (vaultTokenAccount && rpcForWatch) {
+      for (const outflow of await outflowsNotBy({ rpcUrl: rpcForWatch, vaultTokenAccount, known: service.ownTransactions(), since: watchingSince })) {
+        const alert = watchtower.raise({
+          kind: "vault_outflow",
+          severity: "critical",
+          payee: outflow.destination,
+          title: "Money left the vault without Wardy Agent",
+          detail: `${outflow.amount} went out in a transaction Wardy Agent didn't send. If that wasn't you, press Incident now.`,
+          link: `https://explorer.solana.com/tx/${outflow.tx}?cluster=devnet`,
+        });
+        if (alert) raised += 1;
+      }
+    }
+    return raised;
+  };
+
   const reporting: Reporting = {
     report: async (verdict) => {
       const refused = whyOwnerCantReport(verdict);
@@ -380,5 +436,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     x402Plans,
     ...(sweepSpender ? { sweepSpender } : {}),
     ...(trace ? { trace } : {}),
+    watchtower,
+    watchNow,
   };
 }
