@@ -1,6 +1,6 @@
 # Who else does this, on Solana and NEAR
 
-Checked 2026-11-19 and 2026-11-20, from public READMEs and vendor pages. We haven't run their code. A blank means we
+Checked 2026-11-19, 2026-11-20 and 2026-11-23, from public READMEs and vendor pages. We haven't run their code. A blank means we
 didn't find the feature, not that it can't exist.
 
 ## The short version
@@ -24,6 +24,16 @@ that answer.
 | [GuardX402](https://github.com/luacantu/guardx402) | Budget and audit log in front of every x402 payment | Budgets only |
 | [Solana Agent Security skill](https://github.com/Gentech-Labs/solana-agent-security) | Token safety, drain patterns, approval monitoring, as an AI skill | Advisory checklist |
 | Wallet platforms: [Squads](https://squads.so/blog/introducing-the-squads-policy-network-(spn)), [Swig](https://solanacompass.com/learn/breakpoint-25/swig-the-future-of-smart-wallets-on-solana), Crossmint, Coinbase AgentKit, Virtuals | Spending limits, roles, session keys, kill switches at the signing layer | "How much". Good places for Wardy Agent to plug in later |
+
+## Funded companies (added 2026-11-23)
+
+| Company | What it does | How Wardy Agent differs |
+|---|---|---|
+| [t54 Labs](https://www.theblock.co/news/deals/2026-02-25-ripple-franklin-templeton-ai-agent-trust-startup-t54-labs-391273) ($5M seed, Ripple, Franklin Templeton; live on Solana, Base, XRP Ledger) | Identity, limits and live risk checks on agent payments, with an audit record. Its open-source [x402-secure](https://github.com/t54-labs/x402-secure) is a facilitator proxy that collects the agent's reasoning trace and sends it to t54's hosted risk engine, Trustline, for liability and disputes | Closest competitor. Their checks run in a hosted engine we can't read, and they sit on the facilitator side. Ours are open rules anyone can read and test, the agent holds no key at all, and the chain itself refuses a double payment, an over-cap payment and a flagged payee. We also know who *this owner* has really paid, which catches poisoned addresses |
+| Wallet platforms: Coinbase AgentKit, Crossmint, Privy, Turnkey, Cobo, Circle | Spending limits enforced by the wallet's contract or signing enclave | "How much", not "who and why". A good place to plug Wardy Agent in later |
+| Nava, AIR | Reported large seed rounds for agent security (from a research summary; not checked here) | TODO-VERIFY before naming them in a pitch |
+
+**The ecosystem's own direction:** the Solana Foundation and Google Cloud launched [Pay.sh](https://solana.com/news/solana-foundation-launches-pay-sh-in-collaboration-with-google-cloud) on May 5, 2026: agents pay for Google Cloud and community APIs per request in USDC, over x402. Every one of those 402 answers is a bill written by the seller, which is exactly what Wardy Agent checks. The Foundation's [Request for Startups](https://solanacompass.com/news/solanas-new-request-for-startups-lists-11-ideas-from-housing-futures-to-ai-wallet-advisors) (Nov 9, 2026) lists "Security for the agentic age": continuous monitoring of suspicious transactions, onchain firewalls, and fund tracing.
 
 ## NEAR (the hackathon we came from)
 

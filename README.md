@@ -6,6 +6,8 @@ Your agent holds no key. Its USDC sits in a vault program on Solana that pays on
 your caps, never twice for one invoice, and never to a payee any Wardy Agent has flagged. Every payment is checked
 first: who is being paid, and why. The answer is ALLOW, HOLD (you decide on your phone) or BLOCK.
 
+**Beta: devnet and test money only, not audited.** The one-page pitch is [docs/PITCH.md](docs/PITCH.md).
+
 Program on devnet: [`BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ`](https://explorer.solana.com/address/BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ?cluster=devnet)
 
 ## The problem
