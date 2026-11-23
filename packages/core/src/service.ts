@@ -8,7 +8,8 @@ import { type CheckerDeps, PaymentChecker } from "./checker.js";
 import { SIGNALS, type SignalCode, THRESHOLDS } from "./config.js";
 import { formatDecimal, parseDecimal } from "./decimal.js";
 import { type NextStep, nextStepFor } from "./nextStep.js";
-import { type OwnerPolicy, policySignals } from "./policy.js";
+import { type OwnerPolicy, OwnerPolicySchema, policySignals } from "./policy.js";
+import { type PolicyPreview, previewPolicy } from "./policyPreview.js";
 import { publicKeyOf, verifyVerdict } from "./sign.js";
 import {
   type CustodyProvider,
@@ -107,6 +108,25 @@ export class PaymentService extends EventEmitter<ServiceEvents> {
 
   isFrozen(): boolean {
     return this.currentPolicy().frozen;
+  }
+
+  /** What a proposed rule change would have done to the last `days` of real decisions. Changes nothing. */
+  previewPolicy(proposed: OwnerPolicy, days = 30): PolicyPreview {
+    const { ledger } = this.deps;
+    const owner = this.deps.fleetOwnerId;
+    return previewPolicy(proposed, ledger.allVerdicts(), (moment) => {
+      const snapshot = ledger.snapshot(owner);
+      return { ...snapshot, settled: snapshot.settled.filter((payment) => payment.settledAt < moment) };
+    }, { days, now: this.now() });
+  }
+
+  /** Applies new rules from now on, and records the change in the audit chain. Freezing stays its own button. */
+  applyPolicy(proposed: OwnerPolicy): OwnerPolicy {
+    const before = { ...this.deps.policy };
+    const next = OwnerPolicySchema.parse({ ...proposed, frozen: before.frozen });
+    this.deps.policy = next;
+    this.deps.audit.append({ type: "policy_change", at: this.now().toISOString(), before, after: { ...next } });
+    return this.currentPolicy();
   }
 
   get providerName(): string {

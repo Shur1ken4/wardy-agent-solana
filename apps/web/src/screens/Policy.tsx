@@ -1,4 +1,5 @@
 import { Page } from "../components/parts";
+import { PolicyPreview } from "../components/PolicyPreview";
 import { useDashboard } from "../lib/dashboard";
 import { assetLabel } from "../lib/format";
 
@@ -12,14 +13,14 @@ function Rule({ label, value }: { label: string; value: string }) {
 }
 
 export function Policy() {
-  const { policy, health, frozen } = useDashboard();
+  const { policy, health, frozen, refresh } = useDashboard();
   const rules = policy?.policy;
   return (
     <Page>
       <header className="page-head">
         <p className="eyebrow">Policy</p>
         <h1 className="page-title">The rules your agents can't change.</h1>
-        <p className="page-lead">These limits apply to every payment. This page only shows them: worker agents can't reach them, and no invoice can talk its way past them.</p>
+        <p className="page-lead">Every payment follows them. Agents can't reach them, and no invoice can talk past them. Change one and see the effect before it applies.</p>
       </header>
       <div className="policy-grid section">
         <section className="card">
@@ -38,6 +39,12 @@ export function Policy() {
           {rules ? <p className="note rules-note">Amounts are in USDC. The vault on Solana holds its own copy of the caps.</p> : null}
         </section>
         <div style={{ display: "grid", gap: 14 }}>
+          {rules ? (
+            <PolicyPreview
+              current={{ maxPerPayment: rules.maxPerPayment, dailyBudget: rules.dailyBudget, approvalThreshold: rules.approvalThreshold, askForNewPayees: rules.askForNewPayees }}
+              onApplied={() => void refresh()}
+            />
+          ) : null}
           <section className="card card-pad">
             <div className="tile-label">Who can spend</div>
             <p className="statement" style={{ marginTop: 8 }}>{policy?.whoCanSpend ?? "Wardy Agent only"}</p>

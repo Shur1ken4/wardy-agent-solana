@@ -12,7 +12,9 @@ export type AuditEntry =
   | { type: "verdict"; at: string; verdict: Verdict }
   | { type: "execution"; at: string; verdictId: string; execution: VerdictExecution }
   | { type: "owner_action"; at: string; verdictId: string; action: "approve" | "reject" }
-  | { type: "freeze" | "unfreeze"; at: string };
+  | { type: "freeze" | "unfreeze"; at: string }
+  /** The owner changed their rules: the old and new, so a review can see exactly what changed and when. */
+  | { type: "policy_change"; at: string; before: Record<string, unknown>; after: Record<string, unknown> };
 
 export interface AuditRecord {
   entry: AuditEntry;

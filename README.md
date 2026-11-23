@@ -98,6 +98,8 @@ vault's owner: after that only your fingerprint can unfreeze it, not even Wardy 
 | `npm run x402:demo` | An agent buying from six x402 APIs: the honest one paid, five attacks stopped |
 | `npm run x402:devnet` | The same, with real x402 payments settled on devnet |
 | `npm run dev`, then open `/phone` | The owner's phone: Wardy, held payments, Freeze |
+| `npm run dev`, then **Policy**: change a limit, **Preview last 30 days** | Which real payments the new rule would have held or blocked, before it applies |
+| `npm run dev`, then **Incident** | Freeze, what was paid, where it went, and an evidence pack to save |
 | `npm run dev`, then **Play demo traffic** | Verdicts arriving live, with reasons |
 | On the dashboard, open a BLOCK | The poisoned address, character by character |
 | `npm run agent -- --scenario lookalike` | A gullible agent asking Wardy Agent to pay a scam |

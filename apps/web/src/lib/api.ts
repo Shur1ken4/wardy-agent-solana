@@ -146,6 +146,13 @@ export interface IncidentPack {
   audit: { valid: boolean; entries: number; signaturesChecked: number };
 }
 
+export interface PolicyPreviewResult {
+  days: number;
+  checked: number;
+  changed: { verdictId: string; createdAt: string; payee: string; amount: string; asset: string; before: string; after: string; because: string }[];
+  counts: { before: Record<string, number>; after: Record<string, number> };
+}
+
 /** Which vault a devnet server pays from, and its guard. Public facts. */
 export interface VaultFacts {
   cluster: string;
@@ -175,6 +182,8 @@ export const api = {
   approvalLink: (id: string) => call<{ approvalUrl: string; expiresAt: string }>(`/v1/approvals/${encodeURIComponent(id)}/link`, { method: "POST" }),
   freeze: () => call<{ frozen: boolean }>("/v1/freeze", { method: "POST" }),
   vault: () => call<{ vault: VaultFacts | null }>("/v1/vault"),
+  previewPolicy: (rules: { maxPerPayment: string; dailyBudget: string; approvalThreshold: string; askForNewPayees: boolean }) => postJson<PolicyPreviewResult>("/v1/policy/preview", rules),
+  applyPolicy: (rules: { maxPerPayment: string; dailyBudget: string; approvalThreshold: string; askForNewPayees: boolean }) => postJson<{ policy: unknown }>("/v1/policy", rules),
   incident: (hours = 24) => postJson<IncidentPack>("/v1/incident", { hours }),
   adoptVault: (owner: string) => postJson<{ vault: VaultFacts }>("/v1/vault/adopt", { owner }),
   unfreeze: () => call<{ frozen: boolean }>("/v1/unfreeze", { method: "POST" }),

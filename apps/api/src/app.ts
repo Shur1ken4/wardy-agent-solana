@@ -122,6 +122,13 @@ const X402Body = z.strictObject({
   agentId: z.string().min(1).max(64).default("x402-agent"),
   requestId: z.uuid().optional(),
 });
+const PolicyBody = z.strictObject({
+  maxPerPayment: z.string(),
+  dailyBudget: z.string(),
+  approvalThreshold: z.string(),
+  askForNewPayees: z.boolean(),
+  days: z.number().int().min(1).max(90).default(30),
+});
 const IncidentBody = z.strictObject({ hours: z.number().int().min(1).max(24 * 7).default(24) });
 const AdoptBody = z.strictObject({ owner: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, "must be a Solana address") });
 const LimitQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) });
@@ -392,6 +399,27 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     ownerOf(request).service.unfreeze();
     const chain = options.chainFreeze ? await options.chainFreeze(false) : undefined;
     return { frozen: false, ...(chain ? { chain } : {}) };
+  });
+
+  // Reviewable rules: preview a change against the last 30 days of real decisions, then apply it.
+  app.post("/v1/policy/preview", async (request) => {
+    const { service } = ownerOf(request);
+    const { days, ...rules } = PolicyBody.parse(request.body);
+    try {
+      return service.previewPolicy({ ...service.currentPolicy(), ...rules }, days);
+    } catch {
+      throw new ServiceError(400, "invalid_policy", "Limits must be decimals above zero, such as 5 or 0.5.");
+    }
+  });
+
+  app.post("/v1/policy", async (request) => {
+    const { service } = ownerOf(request);
+    const { days: _days, ...rules } = PolicyBody.parse(request.body);
+    try {
+      return { policy: service.applyPolicy({ ...service.currentPolicy(), ...rules }) };
+    } catch {
+      throw new ServiceError(400, "invalid_policy", "Limits must be decimals above zero, such as 5 or 0.5.");
+    }
   });
 
   // The Incident button. Freezes first, then gathers the evidence. The owner's credential only.
