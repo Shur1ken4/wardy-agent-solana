@@ -29,3 +29,4 @@ apps/seeker-android/.gradle/
 apps/seeker-android/local.properties
 *.keystore
 *.jks
+*.tsbuildinfo
