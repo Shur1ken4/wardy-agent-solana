@@ -1,0 +1,16 @@
+{
+  "name": "wardy-agent-example-agent-kit",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Runs the Wardy Agent plugin inside the real Solana Agent Kit, offline, with no keys",
+  "scripts": {
+    "demo": "tsx demo.ts"
+  },
+  "dependencies": {
+    "@solana-agent-kit/plugin-token": "2.0.9",
+    "@solana/web3.js": "1.98.4",
+    "solana-agent-kit": "2.0.10"
+  }
+}

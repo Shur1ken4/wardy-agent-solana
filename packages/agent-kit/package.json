@@ -1,0 +1,12 @@
+{
+  "name": "@wardy-agent/agent-kit",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Solana Agent Kit plugin: the agent's only way to send money is through a Wardy Agent check",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

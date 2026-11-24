@@ -34,6 +34,12 @@ jobs:
           npm run demo -- --offline | tee demo-output.txt
           grep -E "Lost with Wardy Agent: 0 · Honest payments passed: ([0-9]+)/\1 · False blocks: 0" demo-output.txt
       - run: npm run walkthrough
+      # The plugin inside the real Solana Agent Kit, installed on its own so the kit's dependencies stay out of ours.
+      - name: Solana Agent Kit pays only through Wardy Agent
+        run: |
+          npm run demo:agent-kit | tee agent-kit-output.txt
+          grep "TRANSFER action: there before the Wardy Agent plugin, gone after" agent-kit-output.txt
+          grep "Paid 1, refused 3, waiting for the owner 0." agent-kit-output.txt
       - run: npm run build:web
       # A real browser, using the real dashboard. Unit tests can't see a hang or a page wider than a phone.
       - run: npm run test:ui

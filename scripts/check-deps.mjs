@@ -17,7 +17,7 @@ export const EXCEPTIONS = {
 
 export function manifestFiles(root = ".") {
   const files = [`${root}/package.json`];
-  for (const group of ["packages", "apps"]) {
+  for (const group of ["packages", "apps", "examples"]) {
     if (!existsSync(`${root}/${group}`)) continue;
     for (const name of readdirSync(`${root}/${group}`)) if (existsSync(`${root}/${group}/${name}/package.json`)) files.push(`${root}/${group}/${name}/package.json`);
   }
