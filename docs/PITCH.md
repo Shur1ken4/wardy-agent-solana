@@ -2,62 +2,67 @@
 
 ## One line
 
-**Stablecoins have no chargebacks. Wardy Agent checks every bill before your AI agent pays it.**
+**AI agents get tricked into paying scammers. Crypto can't be refunded. Wardy Agent checks every payment before the
+money leaves.**
 
 ## The problem
 
-AI agents now pay for things themselves: APIs, data, compute, in USDC on Solana, over x402. The Solana Foundation's
-own Pay.sh (with Google Cloud) makes this one line of code. But **whoever sends the bill decides what the agent pays**:
-the amount, the address and the token all come from the seller, and an agent obeys. A poisoned address, a fake USDC,
-a 95-dollar "price update" or a "payment failed, pay again" all fit under a spending limit. Crypto can't be reversed.
+Agents now pay on their own: APIs, data, compute, in USDC on Solana, over x402 and pay.sh. The bill comes from the
+seller, and the agent obeys it: the amount, the address, the token. A lookalike address, a fake USDC, "payment failed,
+pay again" or "your owner approved this" all fit under a spending limit. In May 2026 a hidden instruction posted on X
+got an AI agent's wallet to send tokens worth about $155,000 to $180,000 (on Base;
+[OECD AI incident report](https://oecd.ai/en/incidents/2026-05-04-4a73)).
 
-## What Wardy Agent does
+## What Wardy Agent does: one workflow
 
-1. **The agent can't pay by itself.** Its money sits in a vault program on Solana. The agent holds no key.
-2. **Every bill is checked first:** is this the address you usually pay, a normal amount, the real USDC, not a repeat?
-3. **Three answers.** Real: paid. Unusual: your phone buzzes, you decide. Fake: refused, nothing moves, and every
-   other Wardy Agent user is protected from that payee.
+| Step | What happens |
+|---|---|
+| **Stop** | The agent holds no key. Its money sits in a vault program on Solana that pays only with Wardy Agent's verdict: ALLOW pays, HOLD asks the owner's phone, BLOCK refuses and flags the address for every agent. Even Wardy Agent's own key can't pay twice, over the cap or to a flagged payee. |
+| **Notice** | The watchtower alerts in seconds: a supplier being imitated, scams in a burst, money leaving the vault outside Wardy Agent. |
+| **Contain** | One tap freezes the vault on Solana. |
+| **Investigate** | Incident: what was paid, where it went, an evidence pack. |
 
-Even with Wardy Agent's own key, the vault program refuses to pay twice, pay over your cap, or pay a flagged scammer.
+## The 3-minute video, as one story
 
-## The 20-second story
-
-> My agent buys market data for a cent a call. One day the bill says: same company, new address. It looks identical;
-> only the middle characters differ. Without Wardy Agent, my agent pays the scammer. With it, it's blocked before a
-> cent moves, and that address is refused for every other agent too.
+1. My agent buys market data from the same company every month. (Dashboard: a normal payment, paid.)
+2. A bill arrives: same company, "our wallet changed". The address looks identical. (Without Wardy Agent: the money is
+   gone.)
+3. With Wardy Agent: BLOCK in under a second, the differing characters lit up, the address flagged on Solana.
+4. The attacker tries again, and again. The watchtower: "Your agent is under attack". My phone buzzes; one tap freezes
+   the vault on Solana.
+5. The same check inside Solana Agent Kit and real pay.sh sellers: one line for any agent developer.
 
 ## Why it's different
 
-| | Spending limits (Coinbase, Crossmint, Turnkey, AgentSafe…) | Transaction checkers (solguard…) | Hosted risk engines (t54) | **Wardy Agent** |
+| | Spending limits (Coinbase, Crossmint, Turnkey, pay.sh's own) | Transaction checkers | Hosted risk engines (t54) | **Wardy Agent** |
 |---|---|---|---|---|
 | Agent can skip the check | no | yes | depends | **no: no key** |
 | Knows who *you* really paid | no | no | not stated | **yes** |
 | The chain refuses a double payment | no | no | no | **yes** |
-| Rules you can read and test | yes | yes | no (hosted) | **yes** |
 | Shared scam list the vault reads | no | no | no | **yes** |
+| Alerts and freeze within seconds | no | no | not stated | **yes** |
 
 ## Why Solana
 
-Agent payments are happening here (x402, Pay.sh). Wardy Agent's second lock is a Solana program: caps, one receipt per
-invoice, flags and freeze are enforced on chain, so trust in our server is limited by design.
+Agent payments are happening here (x402, pay.sh, Solana Agent Kit). The second lock is a Solana program: caps, one
+receipt per invoice, flags and freeze are enforced on chain, so trust in our server is limited by design.
 
 ## Fits the Foundation's request
 
-The Request for Startups (Nov 9, 2026) asks for "Security for the agentic age": continuous monitoring of suspicious
-transactions, onchain firewalls with clear intervention rules, and incident response. Wardy Agent is that firewall for
-agent payments, with an audit trail and a one-tap freeze.
+"Security for the agentic age" asks for one concrete defensive workflow, faster to detect, investigate or contain.
+Ours: an agent being tricked into paying.
 
 ## Proof, not claims
 
 - 12 attacks, 0 lost, 5 of 5 honest payments passed (`npm run demo -- --offline`), plus a published holdout of misses
 - Real devnet transactions: the vault refusing Wardy Agent's own key (`npm run loop:devnet`)
-- Real x402 payments on devnet, five dishonest APIs stopped (`npm run x402:devnet`)
+- Solana Agent Kit and real pay.sh sellers (`npm run demo:agent-kit`, `npm run demo:pay-sh`)
+- An alert 2.4 s after money left the vault outside Wardy Agent, on devnet
 
 ## Who pays first
 
-Developers whose agents pay for APIs over x402 or Pay.sh. One line (`createWardyFetch`) protects an agent. Business
-model to test: free tier, then a fee per protected agent or per checked payment; later, wallet and agent platforms
-embedding it.
+Small teams whose agents spend USDC over x402 or pay.sh. One line protects an agent. To test: a free tier, then a fee
+per protected agent; later, wallet and agent platforms embedding it.
 
 ## Honest status
 
