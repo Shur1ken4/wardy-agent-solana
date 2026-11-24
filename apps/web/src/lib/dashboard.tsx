@@ -1,7 +1,8 @@
 // What every screen shares: who's signed in, the mode, the live feed, and the mascot's reaction to it.
 import type { AnchorSummary, VerdictView } from "@wardy-agent/core";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, type Health, liveFeed, type Me, type PolicyView, OFFLINE_OWNER_CREDENTIAL, savedCredential, saveCredential, setApiCredential, type Stats } from "./api";
+import { announceAlert } from "../components/WatchtowerPanel";
+import { api, ApiError, type Health, liveFeed, type Me, type PolicyView, OFFLINE_OWNER_CREDENTIAL, savedCredential, saveCredential, setApiCredential, type Stats, type WatchAlert } from "./api";
 import { useLocation } from "./router";
 
 export interface MascotReaction {
@@ -171,6 +172,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         refreshSoon();
       } else if (event === "frozen") {
         setFrozenState((data as { frozen: boolean }).frozen);
+      } else if (event === "alert") {
+        announceAlert(data as WatchAlert);
       }
     };
 

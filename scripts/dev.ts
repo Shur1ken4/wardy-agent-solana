@@ -67,7 +67,12 @@ try {
     x402: wiring.x402Plans,
     ...(wiring.sweepSpender ? { sweepSpender: wiring.sweepSpender } : {}),
     ...(wiring.trace ? { trace: wiring.trace } : {}),
-    watchtower: { list: (limit) => wiring.watchtower.list(limit), watchNow: wiring.watchNow },
+    watchtower: {
+      list: (limit) => wiring.watchtower.list(limit),
+      watchNow: wiring.watchNow,
+      on: (event, listener) => wiring.watchtower.on(event, listener),
+      off: (event, listener) => wiring.watchtower.off(event, listener),
+    },
     service,
     network: wiring.network,
     reporting: wiring.reporting,
@@ -102,9 +107,14 @@ try {
   await web.listen();
 
   const expiry = setInterval(() => service.expireHolds(), 60_000);
-  // The watchtower looks again every minute: payees that went bad, and money that left the vault without Wardy Agent.
+  // Solana tells the watchtower the moment the vault changes. The look every minute is a backup for a dropped socket,
+  // and how a paid payee that went bad elsewhere is found.
+  const stopLiveWatch = wiring.watchLive();
   const watch = setInterval(() => void wiring.watchNow().catch(() => undefined), 60_000);
-  process.on("exit", () => clearInterval(watch));
+  process.on("exit", () => {
+    clearInterval(watch);
+    stopLiveWatch();
+  });
   const stop = async () => {
     clearInterval(expiry);
     await web.close();

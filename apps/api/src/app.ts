@@ -104,7 +104,13 @@ export interface AppOptions {
   /** Devnet: follow where money paid to a wallet went next. */
   trace?: (wallet: string, since: Date) => Promise<TraceNode>;
   /** What Wardy Agent noticed between payments, and a way to look again now. */
-  watchtower?: { list(limit?: number): unknown[]; watchNow(): Promise<number> };
+  watchtower?: {
+    list(limit?: number): unknown[];
+    watchNow(): Promise<number>;
+    /** New alerts as they're raised, for the live feed. */
+    on?(event: "alert", listener: (alert: unknown) => void): unknown;
+    off?(event: "alert", listener: (alert: unknown) => void): unknown;
+  };
   /** Devnet: return what the x402 spender holds to the vault, after a seller didn't settle. */
   sweepSpender?: () => Promise<{ returned: string; txHash?: string }>;
 }
@@ -515,7 +521,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return { raw, send: (event: string, data: unknown) => raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`) };
   };
 
-  // Live feed for the dashboard. Carries verdicts only, never an approval link.
+  // Live feed for the dashboard and the phone. Carries verdicts, freezes and watchtower alerts, never an approval link.
   const openStreams = new Map<string, number>();
   app.get("/v1/stream", async (request, reply) => {
     const { service, key } = ownerOf(request);
@@ -530,13 +536,16 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const { raw, send } = openEventStream(request, reply);
     const onVerdict = (verdict: Verdict) => send("verdict", service.view(verdict));
     const onFrozen = (frozen: boolean) => send("frozen", { frozen });
+    const onAlert = (alert: unknown) => send("alert", alert);
     service.on("verdict", onVerdict);
     service.on("frozen", onFrozen);
+    options.watchtower?.on?.("alert", onAlert);
     const ping = setInterval(() => raw.write(": ping\n\n"), 25_000);
     request.raw.on("close", () => {
       clearInterval(ping);
       service.off("verdict", onVerdict);
       service.off("frozen", onFrozen);
+      options.watchtower?.off?.("alert", onAlert);
     });
   });
 

@@ -53,6 +53,9 @@ import {
   type TraceHop,
   traceFunds,
   outflowsNotBy,
+  type VaultWatch,
+  watchAccount,
+  wsUrlFor,
   VaultFreezer,
 } from "@wardy-agent/providers";
 
@@ -114,6 +117,11 @@ export interface Wiring {
   watchtower: Watchtower;
   /** Re-checks paid payees against the network, and the vault for money that left outside Wardy Agent. */
   watchNow: () => Promise<number>;
+  /**
+   * Devnet: has Solana tell Wardy Agent the moment the vault changes, so money leaving outside it raises an alert in
+   * seconds, not at the next minute's look. Returns a stop function. Offline there's no chain: a no-op.
+   */
+  watchLive: () => () => void;
   /** Devnet: send whatever the x402 spender still holds back to the vault. */
   sweepSpender?: () => Promise<{ returned: string; txHash?: string }>;
 }
@@ -222,6 +230,9 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   let trace: Wiring["trace"];
   let vaultTokenAccount: string | undefined;
   let rpcForWatch: string | undefined;
+  let guardAddress: string | undefined;
+  let tokenAccountOf: ((vault: string) => Promise<string>) | undefined;
+  let restartLiveWatch: (() => void) | undefined;
   let flagFor: ((payee: string, chain: string) => ReturnType<typeof readFlag>) | undefined;
   const seedPayees: readonly string[] = SEED_PAYEES;
 
@@ -272,9 +283,11 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
       const setupFile = env.WARDY_DEVNET_FILE || DEVNET_FILE;
       trace = (wallet, since) => traceFunds(wallet, { rpcUrl, mint: setup.mint, since, hops: 2, perHop: 4 });
       rpcForWatch = rpcUrl;
+      guardAddress = guard.address;
       const { findAssociatedTokenPda, TOKEN_PROGRAM_ADDRESS } = await import("@solana-program/token");
       const { address: toAddress } = await import("@solana/kit");
-      vaultTokenAccount = (await findAssociatedTokenPda({ mint: toAddress(setup.mint), owner: toAddress(setup.vault), tokenProgram: TOKEN_PROGRAM_ADDRESS }))[0];
+      tokenAccountOf = async (vault) => (await findAssociatedTokenPda({ mint: toAddress(setup.mint), owner: toAddress(vault), tokenProgram: TOKEN_PROGRAM_ADDRESS }))[0];
+      vaultTokenAccount = await tokenAccountOf(setup.vault);
       if (setup.spenderKey) {
         const spenderKey = await signerFromJson(JSON.stringify(setup.spenderKey));
         sweepSpender = async () => {
@@ -289,6 +302,9 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
         freezer?.setOwner(owner, demoKey.address === owner ? demoKey : undefined);
         await topUp(reader, demoKey, setup.mint, vault, 10_000_000n).catch(() => null);
         writeFileSync(setupFile, `${JSON.stringify({ ...setup, owner, vault }, null, 2)}\n`, { mode: 0o600 });
+        // From now on the watchtower watches the phone's vault.
+        vaultTokenAccount = await (tokenAccountOf as (vault: string) => Promise<string>)(vault);
+        restartLiveWatch?.();
         vaultFacts = { ...(vaultFacts as NonNullable<Wiring["vault"]>), owner, vault };
         return vaultFacts;
       };
@@ -349,7 +365,11 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     onBlocked: async (verdict) => {
       if (overrides.mayReport && !overrides.mayReport(verdict.payee)) return undefined;
       const reportId = await publishIfWarranted(reports, verdict, { signingKey, createdAt: new Date().toISOString() });
-      if (reportId) flagOnChain(reportId);
+      if (reportId) {
+        flagOnChain(reportId);
+        // If the owner paid this payee before, they hear about it now, not at the next look.
+        void recheckPaid(verdict.payee).catch(() => 0);
+      }
       return reportId;
     },
     signingKey,
@@ -369,19 +389,34 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
   });
   const chainFreezeFn = freezer ? (frozen: boolean) => (freezer as VaultFreezer).set(frozen) : undefined;
 
-  const watchNow = async (): Promise<number> => {
-    let raised = 0;
-    // A payee the owner paid before that is now reported, or flagged on Solana.
-    raised += (
-      await watchtower.recheckPaid(service.paidPayees(), async (payee) => {
-        const lookup = await network.lookup(payee.accountId, payee.chain);
-        const flag = flagFor ? await flagFor(payee.accountId, payee.chain) : null;
-        return Boolean(lookup?.reported || (flag && !flag.revoked));
-      })
+  /** A payee the owner paid before that is now reported, or flagged on Solana. `only` narrows it to one payee. */
+  const recheckPaid = async (only?: string): Promise<number> =>
+    (
+      await watchtower.recheckPaid(
+        service.paidPayees().filter((payee) => !only || payee.accountId === only),
+        async (payee) => {
+          const lookup = await network.lookup(payee.accountId, payee.chain);
+          const flag = flagFor ? await flagFor(payee.accountId, payee.chain) : null;
+          return Boolean(lookup?.reported || (flag && !flag.revoked));
+        },
+      )
     ).length;
-    // Money that left the vault without Wardy Agent: the owner, or someone with the owner's key.
-    if (vaultTokenAccount && rpcForWatch) {
-      for (const outflow of await outflowsNotBy({ rpcUrl: rpcForWatch, vaultTokenAccount, known: service.ownTransactions(), since: watchingSince })) {
+
+  /** Money that left the vault without Wardy Agent: the owner, or someone with the owner's key. */
+  let checkingOutflows: Promise<number> | null = null;
+  const checkOutflows = (): Promise<number> => {
+    // A notification and the minute's look can arrive together: one look at a time is enough.
+    checkingOutflows ??= (async () => {
+      let raised = 0;
+      if (!vaultTokenAccount || !rpcForWatch) return raised;
+      const outflows = await outflowsNotBy({
+        rpcUrl: rpcForWatch,
+        vaultTokenAccount,
+        known: service.ownTransactions(),
+        since: watchingSince,
+        ...(guardAddress ? { guard: guardAddress } : {}),
+      });
+      for (const outflow of outflows) {
         const alert = watchtower.raise({
           kind: "vault_outflow",
           severity: "critical",
@@ -392,8 +427,29 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
         });
         if (alert) raised += 1;
       }
-    }
-    return raised;
+      return raised;
+    })().finally(() => {
+      checkingOutflows = null;
+    });
+    return checkingOutflows;
+  };
+
+  const watchNow = async (): Promise<number> => (await recheckPaid()) + (await checkOutflows());
+
+  const watchLive = (): (() => void) => {
+    if (!rpcForWatch) return () => undefined;
+    const wsUrl = env.SOLANA_WS_URL || wsUrlFor(rpcForWatch);
+    let current: VaultWatch | null = null;
+    const start = () => {
+      current?.stop();
+      current = vaultTokenAccount ? watchAccount({ wsUrl, account: vaultTokenAccount, onChange: () => void checkOutflows().catch(() => 0) }) : null;
+    };
+    restartLiveWatch = start;
+    start();
+    return () => {
+      restartLiveWatch = undefined;
+      current?.stop();
+    };
   };
 
   const reporting: Reporting = {
@@ -411,6 +467,7 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
       reports.add(report);
       service.markReported(verdict.verdictId, report.reportId);
       flagOnChain(report.reportId);
+      void recheckPaid(verdict.payee).catch(() => 0);
       return report.reportId;
     },
     revoke: (reportId) => reports.revoke(reportId, new Date().toISOString(), signingKey),
@@ -438,5 +495,6 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
     ...(trace ? { trace } : {}),
     watchtower,
     watchNow,
+    watchLive,
   };
 }

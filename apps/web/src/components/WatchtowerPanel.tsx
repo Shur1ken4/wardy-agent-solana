@@ -1,11 +1,26 @@
 // What the watchtower noticed between payments. Newest first, one line each, and what Wardy Agent already did.
 import { useEffect, useState } from "react";
-import { api, type WatchAlert } from "../lib/api";
+import { api, liveFeed, type WatchAlert } from "../lib/api";
 import { Link } from "../lib/router";
 
-const POLL_MS = 10_000;
+// Alerts arrive on the live feed within a second. Asking now and then is only a backup, for a feed that dropped.
+const BACKUP_POLL_MS = 30_000;
+const ALERT_EVENT = "wardy-agent-alert";
 
-export function useWatchAlerts(enabled: boolean): WatchAlert[] {
+/** The dashboard's live feed hands each new alert here, for every screen that shows alerts. */
+export function announceAlert(alert: WatchAlert): void {
+  window.dispatchEvent(new CustomEvent<WatchAlert>(ALERT_EVENT, { detail: alert }));
+}
+
+export function addAlert(list: readonly WatchAlert[], alert: WatchAlert): WatchAlert[] {
+  return list.some((known) => known.id === alert.id) ? [...list] : [alert, ...list];
+}
+
+/**
+ * `ownFeed`: open a live feed for alerts here. The phone does, because it has no dashboard feed; the dashboard
+ * already has one and announces alerts from it.
+ */
+export function useWatchAlerts(enabled: boolean, ownFeed = false): WatchAlert[] {
   const [alerts, setAlerts] = useState<WatchAlert[]>([]);
   useEffect(() => {
     if (!enabled) return;
@@ -18,12 +33,31 @@ export function useWatchAlerts(enabled: boolean): WatchAlert[] {
         () => undefined,
       );
     void load();
-    const timer = setInterval(() => void load(), POLL_MS);
+    const timer = setInterval(() => void load(), BACKUP_POLL_MS);
+    const onAlert = (event: Event) => setAlerts((list) => addAlert(list, (event as CustomEvent<WatchAlert>).detail));
+    window.addEventListener(ALERT_EVENT, onAlert);
+    const feed = new AbortController();
+    if (ownFeed) {
+      void (async () => {
+        while (!feed.signal.aborted) {
+          await liveFeed(
+            ({ event, data }) => {
+              if (event === "alert") announceAlert(data as WatchAlert);
+            },
+            feed.signal,
+            () => void load(),
+          ).catch(() => undefined);
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+      })();
+    }
     return () => {
       stopped = true;
       clearInterval(timer);
+      window.removeEventListener(ALERT_EVENT, onAlert);
+      feed.abort();
     };
-  }, [enabled]);
+  }, [enabled, ownFeed]);
   return alerts;
 }
 

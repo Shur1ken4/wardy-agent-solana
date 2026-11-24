@@ -9,7 +9,19 @@ export interface VaultOutflow {
 }
 
 export async function outflowsNotBy(
-  options: { rpcUrl: string; vaultTokenAccount: string; known: ReadonlySet<string>; since?: Date; limit?: number; fetchFn?: typeof fetch },
+  options: {
+    rpcUrl: string;
+    vaultTokenAccount: string;
+    known: ReadonlySet<string>;
+    /**
+     * Wardy Agent's guard key. A transaction it signed is Wardy Agent's own, even in the second before the ledger has
+     * its signature, so a payment that just landed never looks like a theft.
+     */
+    guard?: string;
+    since?: Date;
+    limit?: number;
+    fetchFn?: typeof fetch;
+  },
 ): Promise<VaultOutflow[]> {
   const fetchFn = options.fetchFn ?? fetch;
   const rpc = async (method: string, params: unknown[]) => {
@@ -30,15 +42,16 @@ export async function outflowsNotBy(
     }
   };
   try {
-    const signatures = (await rpc("getSignaturesForAddress", [options.vaultTokenAccount, { limit: options.limit ?? 20 }])) as { signature: string; blockTime: number | null; err: unknown }[];
+    const signatures = (await rpc("getSignaturesForAddress", [options.vaultTokenAccount, { limit: options.limit ?? 20, commitment: "confirmed" }])) as { signature: string; blockTime: number | null; err: unknown }[];
     const found: VaultOutflow[] = [];
     for (const entry of signatures ?? []) {
       if (entry.err || options.known.has(entry.signature)) continue;
       if (options.since && entry.blockTime !== null && entry.blockTime * 1000 < options.since.getTime()) continue;
       const tx = (await rpc("getTransaction", [entry.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }])) as {
-        transaction?: { message?: { instructions?: { parsed?: { type?: string; info?: Record<string, unknown> } }[] } };
+        transaction?: { message?: { accountKeys?: { pubkey: string; signer: boolean }[]; instructions?: { parsed?: { type?: string; info?: Record<string, unknown> } }[] } };
         meta?: { innerInstructions?: { instructions: { parsed?: { type?: string; info?: Record<string, unknown> } }[] }[] };
       } | null;
+      if (options.guard && tx?.transaction?.message?.accountKeys?.some((key) => key.signer && key.pubkey === options.guard)) continue;
       const all = [...(tx?.transaction?.message?.instructions ?? []), ...(tx?.meta?.innerInstructions ?? []).flatMap((inner) => inner.instructions)];
       for (const instruction of all) {
         const type = instruction.parsed?.type;

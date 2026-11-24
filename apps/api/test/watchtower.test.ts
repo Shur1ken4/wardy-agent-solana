@@ -20,7 +20,12 @@ async function setUp(env: Record<string, string> = {}) {
     agentToken: wiring.agentToken,
     ownerToken: wiring.ownerToken,
     mode: wiring.mode,
-    watchtower: { list: (limit) => wiring.watchtower.list(limit), watchNow: wiring.watchNow },
+    watchtower: {
+      list: (limit) => wiring.watchtower.list(limit),
+      watchNow: wiring.watchNow,
+      on: (event, listener) => wiring.watchtower.on(event, listener),
+      off: (event, listener) => wiring.watchtower.off(event, listener),
+    },
     logger: false,
   });
   const pay = async (payee: string, amount = "2") =>
@@ -98,5 +103,38 @@ describe("the watchtower", () => {
     expect(again.watchtower.list().map((alert) => alert.kind)).toContain("payee_targeted");
     const app = await buildApp({ service: wiring.service, network: wiring.network, agentToken: wiring.agentToken, ownerToken: wiring.ownerToken, mode: wiring.mode, watchtower: { list: () => [], watchNow: async () => 0 }, logger: false });
     expect((await app.inject({ method: "GET", url: "/v1/watchtower", headers: { authorization: `Bearer ${wiring.agentToken}` } })).statusCode).toBe(401);
+  });
+
+  it("an alert reaches an open dashboard or phone within a second, on the live feed", async () => {
+    const { app, pay, wiring } = await setUp();
+    const url = await app.listen({ host: "127.0.0.1", port: 0 });
+    const controller = new AbortController();
+    const response = await fetch(`${url}/v1/stream`, { signal: controller.signal, headers: { authorization: `Bearer ${wiring.ownerToken}` } });
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    const readUntil = async (marker: string) => {
+      while (!text.includes(marker)) text += decoder.decode((await reader.read()).value);
+    };
+    await readUntil("connected");
+    await pay(ACME_COPY_1);
+    const started = Date.now();
+    await pay(ACME_COPY_2);
+    await readUntil("event: alert");
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(text).toContain('"kind":"payee_targeted"');
+    controller.abort();
+    await reader.cancel().catch(() => undefined);
+    // A closed feed stops listening, so a dashboard left open for days doesn't pile up listeners.
+    for (let attempt = 0; attempt < 50 && wiring.watchtower.listenerCount("alert") > 0; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    expect(wiring.watchtower.listenerCount("alert")).toBe(0);
+    await app.close();
+  });
+
+  it("offline there's no chain to watch, so watching live is a harmless no-op", async () => {
+    const { wiring } = await setUp();
+    expect(() => wiring.watchLive()()).not.toThrow();
   });
 });

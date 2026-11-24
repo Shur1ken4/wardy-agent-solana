@@ -8,6 +8,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
+import { EventEmitter } from "node:events";
 import { makeSignal } from "./config.js";
 import type { Signal, Verdict } from "./types.js";
 
@@ -38,7 +39,7 @@ export const WATCH = {
   attackWindowMinutes: 10,
 } as const;
 
-export class Watchtower {
+export class Watchtower extends EventEmitter<{ alert: [WatchAlert] }> {
   private readonly alerts: WatchAlert[] = [];
   private readonly seenVerdicts = new Set<string>();
   /** Imitations seen, by the payee they imitate: imitating address and when. */
@@ -53,6 +54,7 @@ export class Watchtower {
     /** Off in the offline demo, which plays attacks in a row on purpose: the alert still shows. */
     private readonly autoFreeze = true,
   ) {
+    super();
     if (file && existsSync(file)) {
       for (const line of readFileSync(file, "utf8").split("\n").filter(Boolean)) {
         try {
@@ -84,6 +86,8 @@ export class Watchtower {
       mkdirSync(dirname(this.file), { recursive: true });
       appendFileSync(this.file, `${JSON.stringify(full)}\n`);
     }
+    // Pushed to every open dashboard and phone at once.
+    this.emit("alert", full);
     return full;
   }
 

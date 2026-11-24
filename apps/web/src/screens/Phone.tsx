@@ -161,7 +161,7 @@ export function Phone() {
   const frozen = Boolean(health?.frozen);
   const needsPairing = health !== null && health.mode !== "offline" && !credential;
   // Only once the phone has really loaded the owner's data, so its first request already carries the credential.
-  const alerts = useWatchAlerts(stats !== null && !needsPairing);
+  const alerts = useWatchAlerts(stats !== null && !needsPairing, true);
   const fresh = alerts.find((alert) => alert.severity === "critical" && Date.now() - Date.parse(alert.at) < 3_600_000);
   const said = wardySays({ frozen, holds: holds.length, justBlocked, busy }, stats);
   // A fresh critical alert outranks everything but a freeze: the owner should see it first.

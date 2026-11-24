@@ -20,9 +20,10 @@ export { type Cluster, connect, DEFAULT_RPC, explorerAddress, explorerTx, progra
 export { OFFLINE_ACCOUNTS, RECORDED_AI_FINDINGS, seedOfflineHistory } from "./fixtures.js";
 export { EarningsLog, type EarningsSummary, type Sale } from "./market/earnings.js";
 export { type FlagResult, type OnChainFlag, readFlag, SolanaNetworkPublisher } from "./solana/network.js";
-export { NotSentError } from "./solana/client.js";
+export { NotSentError, wsUrlFor } from "./solana/client.js";
 export { type ChainFreezeResult, VaultFreezer } from "./solana/freeze.js";
 export { AdoptError, checkAdoptable, topUp } from "./solana/adopt.js";
 export { sweepToVault } from "./solana/sweep.js";
 export { type TraceHop, type TraceOptions, traceFunds } from "./solana/trace.js";
 export { outflowsNotBy, type VaultOutflow } from "./solana/vaultMonitor.js";
+export { watchAccount, type VaultWatch } from "./solana/vaultWatch.js";
