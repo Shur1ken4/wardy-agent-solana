@@ -40,6 +40,12 @@ jobs:
           npm run demo:agent-kit | tee agent-kit-output.txt
           grep "TRANSFER action: there before the Wardy Agent plugin, gone after" agent-kit-output.txt
           grep "Paid 1, refused 3, waiting for the owner 0." agent-kit-output.txt
+      - name: Real pay.sh sellers (pay-kit) are paid only through Wardy Agent
+        run: |
+          npm run demo:pay-sh | tee pay-sh-output.txt
+          test "$(grep -c "REFUSED, nothing paid" pay-sh-output.txt)" = 2
+          grep -q "ASKS THE OWNER, nothing paid" pay-sh-output.txt
+          grep -q "PAID by Wardy Agent" pay-sh-output.txt
       - run: npm run build:web
       # A real browser, using the real dashboard. Unit tests can't see a hang or a page wider than a phone.
       - run: npm run test:ui

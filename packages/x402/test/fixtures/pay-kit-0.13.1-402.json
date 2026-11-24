@@ -1,0 +1,8 @@
+{
+  "capturedWith": "@solana/pay-kit 0.13.1, createPayKit({ network: 'solana_devnet', accept: ['x402','mpp'], stablecoins: ['USDC'] }), price usd('0.01')",
+  "status": 402,
+  "headers": {
+    "payment-required": "eyJhY2NlcHRzIjpbeyJhbW91bnQiOiIxMDAwMCIsImFzc2V0IjoiNHpNTUM5c3J0NVJpNVgxNEdBZ1hoYUhpaTNHblBBRUVSWVBKZ1pKRG5jRFUiLCJleHRyYSI6eyJmZWVQYXllciI6IkJ0YVZLZXNRdUVXM0V5Q3Zqb2VFdmR5cms4elpzdmpwSHFMSDZvV3g1dUY2IiwibGFzdFZhbGlkQmxvY2tIZWlnaHQiOiI1MTI3MTgxMjIiLCJyZWNlbnRCbG9ja2hhc2giOiJDOVpTbzFUUnJSb3FKS2NRMWZvaGRheHpOWFVLZFVQc1FibzFlOUhRRFUzWiJ9LCJtYXhUaW1lb3V0U2Vjb25kcyI6MzAwLCJuZXR3b3JrIjoic29sYW5hOkV0V1RSQUJaYVlxNmlNZmVZS291UnUxNjZWVTJ4cWExIiwicGF5VG8iOiJCdGFWS2VzUXVFVzNFeUN2am9lRXZkeXJrOHpac3ZqcEhxTEg2b1d4NXVGNiIsInNjaGVtZSI6ImV4YWN0In1dLCJyZXNvdXJjZSI6eyJ1cmwiOiJodHRwOi8vc2VsbGVyLnRlc3QvcHJpY2UifSwieDQwMlZlcnNpb24iOjJ9",
+    "www-authenticate": "Payment id=\"0P_4pnqPcuXjXm2RNOEP9ivkGwDcUUMvkhjNW8k5z08\", realm=\"App\", method=\"solana\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiNHpNTUM5c3J0NVJpNVgxNEdBZ1hoYUhpaTNHblBBRUVSWVBKZ1pKRG5jRFUiLCJtZXRob2REZXRhaWxzIjp7ImRlY2ltYWxzIjo2LCJmZWVQYXllciI6dHJ1ZSwiZmVlUGF5ZXJLZXkiOiJCdGFWS2VzUXVFVzNFeUN2am9lRXZkeXJrOHpac3ZqcEhxTEg2b1d4NXVGNiIsIm5ldHdvcmsiOiJkZXZuZXQiLCJyZWNlbnRCbG9ja2hhc2giOiJDOVpTbzFUUnJSb3FKS2NRMWZvaGRheHpOWFVLZFVQc1FibzFlOUhRRFUzWiIsInRva2VuUHJvZ3JhbSI6IlRva2Vua2VnUWZlWnlpTndBSmJOYkdLUEZYQ1d1QnZmOVNzNjIzVlE1REEifSwicmVjaXBpZW50IjoiQnRhVktlc1F1RVczRXlDdmpvZUV2ZHlyazh6WnN2anBIcUxINm9XeDV1RjYifQ\", expires=\"2026-11-24T01:19:30.352Z\", opaque=\"eyJfbXBweF9ub25jZSI6IjB4ZGM2MzU2NjcwNzIzYzQ5MmFmZDk2ODZmN2FlYzZjYTNkM2NhZTkwZmVmMzMzOGEzYWExOTk0YjgwZWIyMmZmMiJ9\""
+  }
+}

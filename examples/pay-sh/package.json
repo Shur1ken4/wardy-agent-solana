@@ -1,0 +1,14 @@
+{
+  "name": "wardy-agent-example-pay-sh",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Real pay.sh sellers (the Solana Foundation's pay-kit) asking a Wardy Agent-protected agent to pay, offline",
+  "scripts": {
+    "demo": "tsx demo.ts"
+  },
+  "dependencies": {
+    "@solana/pay-kit": "0.13.1"
+  }
+}
