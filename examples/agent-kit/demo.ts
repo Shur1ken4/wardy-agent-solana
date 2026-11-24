@@ -2,14 +2,21 @@
 // here in mock mode, the agent gets a brand-new wallet with no money, and nothing touches a network.
 //   cd examples/agent-kit && npm install && npm run demo
 import { mkdtempSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import TokenPlugin from "@solana-agent-kit/plugin-token";
-import { Keypair } from "@solana/web3.js";
-import { createVercelAITools, executeAction, KeypairWallet, SolanaAgentKit } from "solana-agent-kit";
+import type * as Kit from "solana-agent-kit";
+import type * as Web3 from "@solana/web3.js";
 import { buildApp } from "../../apps/api/src/app.js";
 import { wire } from "../../apps/api/src/wiring.js";
 import { wardyPlugin } from "../../packages/agent-kit/src/index.js";
+
+// The kit's CommonJS builds. On Node 22, its ESM build fails to load inside a dependency (pump.fun's SDK importing BN
+// from @coral-xyz/anchor); the CommonJS one loads on Node 22 and 24.
+const require = createRequire(import.meta.url);
+const { createVercelAITools, executeAction, KeypairWallet, SolanaAgentKit } = require("solana-agent-kit") as typeof Kit;
+const { Keypair } = require("@solana/web3.js") as typeof Web3;
+const TokenPlugin = (require("@solana-agent-kit/plugin-token") as { default: Kit.Plugin }).default;
 
 // Demo addresses from config/fixture-addresses.json, checked to be nobody's real account.
 const ACME = "EZCP7b88Njt53uLF1CVCFcoG8fTjBvBWis8EF6kcC7Ju"; // A data company the owner pays every month.
