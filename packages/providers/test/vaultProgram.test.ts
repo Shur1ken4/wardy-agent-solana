@@ -144,11 +144,11 @@ describe.skipIf(!existsSync(SO))("wardy_vault program", () => {
     shopToken = await chain.ata(owner, mint, shop.address);
   });
 
-  const pay = async (signer: KeyPairSigner, amount: bigint, invoice: number, payeeToken = shopToken) =>
+  const pay = async (signer: KeyPairSigner, amount: bigint, invoice: number, payeeToken = shopToken, fromVault = vault) =>
     chain.send(signer, [
       await getPayInstructionAsync({
         guard: signer,
-        vault,
+        vault: fromVault,
         mint,
         payeeToken,
         flag: await flagFor(payeeToken),
@@ -161,7 +161,8 @@ describe.skipIf(!existsSync(SO))("wardy_vault program", () => {
   async function flagFor(tokenAccount: Address): Promise<Address> {
     const account = chain.svm.getAccount(tokenAccount);
     if (!account.exists) throw new Error("no token account");
-    return (await findFlagPda({ payee: getTokenDecoder().decode(account.data).owner }))[0];
+    // The guard's flag: the only one a vault reads.
+    return (await findFlagPda({ reporter: guard.address, payee: getTokenDecoder().decode(account.data).owner }))[0];
   }
 
   it("pays an allowed payment and records it", async () => {
@@ -209,32 +210,55 @@ describe.skipIf(!existsSync(SO))("wardy_vault program", () => {
     expect(chain.balance(ownerToken)).toBe(30n * USDC);
   });
 
-  it("refuses a payee flagged in the Wardy Network, for every vault, until the reporter revokes", async () => {
-    // A second owner, with their own vault, caught the scam and reported it.
-    const reporter = await chain.user();
-    await chain.ok(reporter, [
-      await getInitVaultInstructionAsync({ owner: reporter, mint, guard: reporter.address, perPaymentCap: 1n, dailyCap: 1n }),
-    ]);
+  it("refuses a payee its guard flagged, for every vault that guard protects, until the guard withdraws it", async () => {
+    // A second owner whose vault the same Wardy Agent guards.
+    const neighbour = await chain.user();
+    await chain.ok(neighbour, [await getInitVaultInstructionAsync({ owner: neighbour, mint, guard: guard.address, perPaymentCap: 10n * USDC, dailyCap: 10n * USDC })]);
+    const [neighbourVault] = await findVaultPda({ owner: neighbour.address });
+    const [neighbourToken] = await findAssociatedTokenPda({ mint, owner: neighbourVault, tokenProgram: TOKEN_PROGRAM_ADDRESS });
+    await chain.ok(owner, [getMintToInstruction({ mint, token: neighbourToken, mintAuthority: owner, amount: 10n * USDC })]);
     const scammer = await chain.user();
     const scamToken = await chain.ata(owner, mint, scammer.address);
-    const [reporterVault] = await findVaultPda({ owner: reporter.address });
 
     // One detector family isn't enough evidence to publish.
-    expect(
-      await chain.send(reporter, [
-        await getFlagPayeeInstructionAsync({ reporter, reporterVault, payee: scammer.address, families: 0b1, ownerConfirmed: false, evidenceHash: hash(9) }),
-      ]),
-    ).toBe("NotEnoughEvidence");
-    await chain.ok(reporter, [
-      await getFlagPayeeInstructionAsync({ reporter, reporterVault, payee: scammer.address, families: 0b101, ownerConfirmed: false, evidenceHash: hash(9) }),
-    ]);
+    const flag = (families: number) => getFlagPayeeInstructionAsync({ reporter: guard, reporterVault: vault, payee: scammer.address, families, ownerConfirmed: false, evidenceHash: hash(9) });
+    expect(await chain.send(guard, [await flag(0b1)])).toBe("NotEnoughEvidence");
+    await chain.ok(guard, [await flag(0b101)]);
 
-    const [scamFlag] = await findFlagPda({ payee: scammer.address });
+    const [scamFlag] = await findFlagPda({ reporter: guard.address, payee: scammer.address });
     expect(await pay(guard, 1n * USDC, 1, scamToken)).toBe("PayeeFlagged");
+    expect(await pay(guard, 1n * USDC, 2, scamToken, neighbourVault)).toBe("PayeeFlagged");
     // Someone else can't withdraw the report.
     expect(await chain.send(agentLike, [getRevokeFlagInstruction({ reporter: agentLike, flag: scamFlag })])).not.toBeNull();
-    await chain.ok(reporter, [getRevokeFlagInstruction({ reporter, flag: scamFlag })]);
+    await chain.ok(guard, [getRevokeFlagInstruction({ reporter: guard, flag: scamFlag })]);
+    expect(chain.svm.getAccount(scamFlag).exists).toBe(false);
     expect(await pay(guard, 1n * USDC, 1, scamToken)).toBeNull();
+    // Withdrawn isn't forever: if the payee turns bad again, it can be flagged again.
+    await chain.ok(guard, [await flag(0b11)]);
+    expect(await pay(guard, 1n * USDC, 3, scamToken)).toBe("PayeeFlagged");
+  });
+
+  it("ignores a stranger's flag: a throwaway vault can't block an honest payee", async () => {
+    const stranger = await chain.user();
+    await chain.ok(stranger, [await getInitVaultInstructionAsync({ owner: stranger, mint, guard: stranger.address, perPaymentCap: 1n, dailyCap: 1n })]);
+    const [strangerVault] = await findVaultPda({ owner: stranger.address });
+    await chain.ok(stranger, [await getFlagPayeeInstructionAsync({ reporter: stranger, reporterVault: strangerVault, payee: shop.address, families: 0, ownerConfirmed: true, evidenceHash: hash(1) })]);
+    expect(await pay(guard, 1n * USDC, 1)).toBeNull();
+    expect(chain.balance(shopToken)).toBe(1n * USDC);
+    // Passing the stranger's flag in place of the guard's is refused: the address must be the guard's.
+    const [strangerFlag] = await findFlagPda({ reporter: stranger.address, payee: shop.address });
+    const wrongFlag = await getPayInstructionAsync({ guard, vault, mint, payeeToken: shopToken, flag: strangerFlag, amount: 1n, invoiceHash: hash(2), verdictHash: hash(200) });
+    expect(await chain.send(guard, [wrongFlag])).toBe("ConstraintSeeds");
+  });
+
+  it("can't be squatted: a scammer who flags and withdraws their own address first doesn't stop the guard's flag", async () => {
+    const scammer = await chain.user();
+    await chain.ok(scammer, [await getInitVaultInstructionAsync({ owner: scammer, mint, guard: scammer.address, perPaymentCap: 1n, dailyCap: 1n })]);
+    const [scamVault] = await findVaultPda({ owner: scammer.address });
+    await chain.ok(scammer, [await getFlagPayeeInstructionAsync({ reporter: scammer, reporterVault: scamVault, payee: scammer.address, families: 0, ownerConfirmed: true, evidenceHash: hash(1) })]);
+    await chain.ok(scammer, [getRevokeFlagInstruction({ reporter: scammer, flag: (await findFlagPda({ reporter: scammer.address, payee: scammer.address }))[0] })]);
+    await chain.ok(guard, [await getFlagPayeeInstructionAsync({ reporter: guard, reporterVault: vault, payee: scammer.address, families: 0b11, ownerConfirmed: true, evidenceHash: hash(2) })]);
+    expect(await pay(guard, 1n * USDC, 3, await chain.ata(owner, mint, scammer.address))).toBe("PayeeFlagged");
   });
 
   it("refuses a report from someone who runs no vault", async () => {

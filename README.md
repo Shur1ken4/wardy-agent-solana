@@ -28,7 +28,7 @@ One workflow: **stop** the payment, **notice** the attack, **contain** it, **inv
 ```text
 agent ── "pay this" ──▶ Wardy Agent checks it ──▶ ALLOW ──▶ the vault on Solana pays
                                                ├─ HOLD  ──▶ your phone buzzes, you decide
-                                               └─ BLOCK ──▶ refused, and the address is flagged on Solana for everyone
+                                               └─ BLOCK ──▶ refused, and the address is flagged on Solana for every vault it guards
 ```
 
 - **Stop.** The agent holds no key. Its USDC sits in a vault program that pays only with Wardy Agent's signature, and
@@ -181,7 +181,7 @@ Every number below is written by `npm run readme:results` from the committed run
 
 | Claim | How you can check it |
 |---|---|
-| The guard can't double-pay, overspend or pay a flagged payee | Vault program source, its LiteSVM tests, and `loop:devnet` on devnet |
+| The guard can't double-pay or overspend, or pay a payee it flagged without first withdrawing the flag in public | Vault program source, its LiteSVM tests, and `loop:devnet` on devnet |
 | A worker agent can't pay by itself | It holds no key; the program accepts only the guard (`NotGuard` test) |
 | Verdicts are signed and verifiable | `GET /v1/verdicts/:id/verify`, ed25519 |
 | Reports need two kinds of evidence | Checked off chain and again by the program (`NotEnoughEvidence`) |

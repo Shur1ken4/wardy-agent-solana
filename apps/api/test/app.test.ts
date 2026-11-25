@@ -220,6 +220,23 @@ describe("POST /v1/check", () => {
     expect(response.json().signals.map((signal: { code: string }) => signal.code)).toContain("KNOWN_PAYEE");
   });
 
+  it("a flood of strangers' checks can't bury the owner's own payments, or flash on the owner's live feed", async () => {
+    const { app, body, makeKnown, pay, service, owner } = await harness({ checkRateLimitPerMinute: 1000 });
+    makeKnown();
+    const paid = (await pay()).json();
+    const pushed: string[] = [];
+    service.on("verdict", (verdict) => pushed.push(verdict.mode));
+    for (let i = 0; i < 60; i += 1) {
+      await app.inject({ method: "POST", url: "/v1/check", payload: body({ ownerId: "4tXrQsQ4tCSzixYEKiTKS44m4NofGf3mjKTp3g3wzHH6", payee: `URGENT-approve-now-${i}` }) });
+    }
+    expect(pushed).toEqual([]);
+    const listed = (await app.inject({ method: "GET", url: "/v1/verdicts?limit=50", headers: owner })).json().verdicts as { verdictId: string; mode: string }[];
+    expect(listed.map((verdict) => verdict.verdictId)).toContain(paid.verdictId);
+    expect(listed.filter((verdict) => verdict.mode === "check").length).toBeLessThanOrEqual(10);
+    // Still counted for the owner.
+    expect(service.stats().checksForOthers).toBe(60);
+  });
+
   it("is rate limited", async () => {
     const { app, body } = await harness({ checkRateLimitPerMinute: 2 });
     const send = () => app.inject({ method: "POST", url: "/v1/check", payload: body({ ownerId: "4tXrQsQ4tCSzixYEKiTKS44m4NofGf3mjKTp3g3wzHH6" }) });

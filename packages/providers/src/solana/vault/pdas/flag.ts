@@ -16,6 +16,7 @@ import {
 } from "@solana/kit";
 
 export type FlagSeeds = {
+  reporter: Address | HasAddress;
   payee: Address | HasAddress;
 };
 
@@ -35,6 +36,7 @@ export async function findFlagPda(
     programAddress,
     seeds: [
       getBytesEncoder().encode(new Uint8Array([102, 108, 97, 103])),
+      getAddressEncoder().encode(seeds.reporter),
       getAddressEncoder().encode(seeds.payee),
     ],
   });

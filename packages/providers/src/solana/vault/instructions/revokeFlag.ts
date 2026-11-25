@@ -26,9 +26,9 @@ import {
   type Instruction,
   type InstructionWithAccounts,
   type InstructionWithData,
-  type ReadonlySignerAccount,
   type ReadonlyUint8Array,
   type WritableAccount,
+  type WritableSignerAccount,
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
@@ -58,7 +58,7 @@ export type RevokeFlagInstruction<
   InstructionWithAccounts<
     [
       TAccountReporter extends string
-        ? ReadonlySignerAccount<TAccountReporter> &
+        ? WritableSignerAccount<TAccountReporter> &
             AccountSignerMeta<TAccountReporter>
         : TAccountReporter,
       TAccountFlag extends string
@@ -139,7 +139,7 @@ export function getRevokeFlagInstruction<
     reporter: {
       value: input.reporter ?? null,
       isSigner: true,
-      isWritable: false,
+      isWritable: true,
     },
     flag: { value: input.flag ?? null, isSigner: false, isWritable: true },
   };

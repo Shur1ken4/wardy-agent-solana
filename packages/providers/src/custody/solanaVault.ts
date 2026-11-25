@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { type Address, address, type KeyPairSigner } from "@solana/kit";
 import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstruction, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
-import { type CustodyProvider, type CustodyResult, type CustodyTransfer, isValidSolanaAddress, mintOf } from "@wardy-agent/core";
+import { type CustodyProvider, type CustodyResult, type CustodyTransfer, invoiceKey, isValidSolanaAddress, mintOf } from "@wardy-agent/core";
 import { toAtomic } from "../amount.js";
 import { type Cluster, connect, explorerTx, NotSentError, programErrorName, type SolanaConnection } from "../solana/client.js";
 import { readFlag } from "../solana/network.js";
@@ -27,7 +27,8 @@ const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.e
 
 /** One receipt per invoice of a payee. Without an invoice number, one per request, so a retry can't pay twice. */
 export function receiptKey(transfer: Pick<CustodyTransfer, "to" | "invoiceId" | "idempotencyKey">): Uint8Array {
-  return transfer.invoiceId ? sha256(`invoice:${transfer.to}:${transfer.invoiceId}`) : sha256(`request:${transfer.idempotencyKey}`);
+  // The invoice number as the duplicate check reads it, so a re-spelt number can't get a second receipt either.
+  return transfer.invoiceId ? sha256(`invoice:${transfer.to}:${invoiceKey(transfer.invoiceId)}`) : sha256(`request:${transfer.idempotencyKey}`);
 }
 
 export class SolanaVaultCustody implements CustodyProvider {
@@ -81,7 +82,7 @@ export class SolanaVaultCustody implements CustodyProvider {
 
     // The program would refuse anyway; asking first gives the owner a plain reason instead of a failed transaction.
     if (this.options.checkFlagFirst !== false) {
-      const flag = await readFlag(this.connection, request.to);
+      const flag = await readFlag(this.connection, request.to, state.data.guard);
       if (flag && !flag.revoked) return failed("payee_flagged_on_chain");
     }
 
@@ -102,7 +103,7 @@ export class SolanaVaultCustody implements CustodyProvider {
         vault,
         mint: mintAddress,
         payeeToken,
-        flag: (await findFlagPda({ payee }))[0],
+        flag: (await findFlagPda({ reporter: state.data.guard, payee }))[0],
         amount,
         invoiceHash,
         verdictHash: requestHash,

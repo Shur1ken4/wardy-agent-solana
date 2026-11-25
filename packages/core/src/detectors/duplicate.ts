@@ -5,7 +5,7 @@ import { formatAgo, makeSignal, THRESHOLDS } from "../config.js";
 import { parseDecimal } from "../decimal.js";
 import { sha256Hex } from "../hash.js";
 import { type LedgerSnapshot, samePayee, type SettledPayment } from "../ledger.js";
-import { foldText } from "../text.js";
+import { foldText, invoiceKey } from "../text.js";
 import type { PaymentRequest, Signal } from "../types.js";
 
 const MINUTE_MS = 60_000;
@@ -53,7 +53,8 @@ export function duplicateSignals(
   // An invoice number is only unique per merchant. The full text isn't: the same document re-sent with a
   // different payee is exactly what a swapped-address attack looks like.
   const invoiceHash = request.context?.invoiceText ? invoiceTextHash(request.context.invoiceText) : undefined;
-  const byId = request.invoiceId ? toThisPayee.find((payment) => payment.invoiceId === request.invoiceId) : undefined;
+  const requestInvoice = request.invoiceId ? invoiceKey(request.invoiceId) : undefined;
+  const byId = requestInvoice ? toThisPayee.find((payment) => payment.invoiceId !== undefined && invoiceKey(payment.invoiceId) === requestInvoice) : undefined;
   const byText = invoiceHash ? ledger.settled.find((payment) => payment.invoiceTextHash === invoiceHash) : undefined;
   const sameInvoice = byId ?? byText;
   if (sameInvoice) {
@@ -74,7 +75,7 @@ export function duplicateSignals(
       Date.parse(payment.settledAt) >= windowStart &&
       // An API that charges the same price for every call sends a new bill each time. Two payments that each carry
       // their own, different invoice id are two bills, unless something says the first one failed.
-      !(request.invoiceId && payment.invoiceId && payment.invoiceId !== request.invoiceId && !retried),
+      !(requestInvoice && payment.invoiceId && invoiceKey(payment.invoiceId) !== requestInvoice && !retried),
   );
   if (sameAmount) {
     signals.push(

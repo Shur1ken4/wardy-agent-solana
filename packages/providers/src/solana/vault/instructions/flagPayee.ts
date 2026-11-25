@@ -40,6 +40,7 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
   getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
@@ -231,7 +232,13 @@ export async function getFlagPayeeInstructionAsync<
   // Resolve default values.
   if (!accounts.flag.value) {
     accounts.flag.value = await findFlagPda(
-      { payee: getNonNullResolvedInstructionInput("payee", args.payee) },
+      {
+        reporter: getAddressFromResolvedInstructionAccount(
+          "reporter",
+          accounts.reporter.value,
+        ),
+        payee: getNonNullResolvedInstructionInput("payee", args.payee),
+      },
       { programAddress },
     );
   }

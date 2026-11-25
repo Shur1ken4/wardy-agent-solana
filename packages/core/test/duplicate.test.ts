@@ -27,6 +27,15 @@ describe("DUPLICATE_INVOICE", () => {
     expect(signal?.message).toContain("1h");
   });
 
+  it("fires when the same invoice number is re-spelt: case, spaces, dashes, hidden or full-width characters", () => {
+    const settled = [makeSettled({ invoiceId: "INV-1142", settledAt: minutesAgo(60) })];
+    for (const invoiceId of ["inv-1142 ", "INV 1142", "INV_1142", "inv1142", "INV-\u200B1142", "ＩＮＶ-1142", "\u0406NV-1142"]) {
+      expect(codes(makeRequest({ invoiceId, amount: "7" }), ledger({ settled }), NOW), invoiceId).toContain("DUPLICATE_INVOICE");
+    }
+    // A different number is a different bill.
+    expect(codes(makeRequest({ invoiceId: "INV-1143", amount: "7" }), ledger({ settled }), NOW)).not.toContain("DUPLICATE_INVOICE");
+  });
+
   it("names the earlier transaction", () => {
     const [signal] = duplicateSignals(
       makeRequest({ invoiceId: "INV-1" }),

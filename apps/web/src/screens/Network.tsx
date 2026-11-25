@@ -114,7 +114,7 @@ function AnchorCard({ anchor }: { anchor: AnchorSummary | null }) {
   return (
     <section className="card card-pad">
       <h2 className="block-title">Enforced on Solana</h2>
-      <p className="note">A report with enough evidence becomes a flag account on Solana. Every Wardy Agent vault reads it before paying, so a scammer one owner catches is refused for everyone.</p>
+      <p className="note">A report with enough evidence becomes a flag account on Solana. Every vault this Wardy Agent guards reads it before paying, so a scammer one owner catches is refused for all of them. A flag from anyone else isn't read, so nobody can block an honest payee by flagging it.</p>
       <dl className="facts" style={{ marginTop: 12 }}>
         <dt>Program</dt>
         <dd className="mono">{program.slice(0, 6)}…{program.slice(-6)}</dd>

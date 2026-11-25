@@ -308,7 +308,8 @@ export async function wire(env: Env, overrides: WireOverrides = {}): Promise<Wir
         vaultFacts = { ...(vaultFacts as NonNullable<Wiring["vault"]>), owner, vault };
         return vaultFacts;
       };
-      flagFor = overrides.flagFor ?? ((payee, chain) => (chain === "solana" ? readFlag(reader, payee) : Promise.resolve(null)));
+      // Only this server's own flags: they're the ones its vaults refuse on chain. A stranger's flag isn't evidence.
+      flagFor = overrides.flagFor ?? ((payee, chain) => (chain === "solana" ? readFlag(reader, payee, guard.address) : Promise.resolve(null)));
     }
     await assertBalanceIsSafe(custody, env.WARDY_I_UNDERSTAND_RISK === "1");
   }

@@ -20,6 +20,8 @@ import {
 } from "./types.js";
 
 const DEFAULT_APPROVAL_TTL_MS = 30 * 60_000;
+/** Checks for other agents shown next to the owner's payments. */
+const MAX_CHECKS_LISTED = 10;
 const OWNER_REJECTED_NOTE = "You rejected this payment.";
 
 /** A verdict plus details that aren't part of what's signed. */
@@ -152,8 +154,15 @@ export class PaymentService extends EventEmitter<ServiceEvents> {
     return { ...verdict, ...(agentId ? { agentId } : {}), nextStep: nextStepFor(verdict) };
   }
 
+  /**
+   * The owner's own latest payments, plus a few of the latest checks other agents asked for. Checks never push the
+   * owner's payments out of the list: anyone may ask for one, so a flood of them could otherwise hide a real attack.
+   */
   recentVerdicts(limit: number): VerdictView[] {
-    return this.deps.ledger.recentVerdicts(limit).map((verdict) => this.view(verdict));
+    const all = this.deps.ledger.recentVerdicts(Number.MAX_SAFE_INTEGER);
+    const payments = all.filter((verdict) => verdict.mode === "pay").slice(0, limit);
+    const checks = all.filter((verdict) => verdict.mode === "check").slice(0, Math.min(limit, MAX_CHECKS_LISTED));
+    return [...payments, ...checks].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((verdict) => this.view(verdict));
   }
 
   getVerdict(verdictId: string): VerdictView | undefined {
@@ -200,10 +209,13 @@ export class PaymentService extends EventEmitter<ServiceEvents> {
     });
   }
 
-  /** A question from any agent. Nothing can move, whatever the answer. */
-  async check(input: unknown): Promise<Verdict> {
+  /**
+   * A question from any agent. Nothing can move, whatever the answer. A stranger's question (no credential) isn't
+   * pushed to the owner's live feed: anyone could send them, and a flood would bury a real attack under noise.
+   */
+  async check(input: unknown, options: { fromStranger?: boolean } = {}): Promise<Verdict> {
     const verdict = await this.checker.check(input, "check");
-    this.emit("verdict", verdict);
+    if (!options.fromStranger) this.emit("verdict", verdict);
     return verdict;
   }
 

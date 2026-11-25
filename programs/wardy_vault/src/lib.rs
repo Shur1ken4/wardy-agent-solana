@@ -3,7 +3,8 @@
 //! An AI agent's money sits in a vault owned by this program. It moves only when:
 //! - the Wardy Agent guard key signs the payment (so the agent can't skip the check),
 //! - the payment fits the owner's per-payment and daily caps (so a hacked guard can't drain it),
-//! - the payee isn't flagged in the Wardy Network (so a scam one owner caught is refused for everyone),
+//! - the payee isn't flagged by this vault's own guard (so a scam one owner caught is refused by every vault that
+//!   Wardy Agent guards; a stranger's flag never counts, so nobody can block an honest payee by flagging it),
 //! - the same invoice hasn't been paid before (a receipt account per invoice makes a second payment fail),
 //! - and the vault isn't frozen.
 //!
@@ -172,7 +173,8 @@ pub mod wardy_vault {
     }
 
     /// Publish a payee to the Wardy Network. Needs two independent detector families, or the owner's confirmation,
-    /// and the reporter must run a vault (as owner or guard). One flag per payee; the reporter can revoke it.
+    /// and the reporter must run a vault (as owner or guard). Each flag lives under its reporter, so one reporter can't
+    /// take or block another's: a vault reads only its own guard's flags. The reporter can revoke it.
     pub fn flag_payee(
         ctx: Context<FlagPayee>,
         payee: Pubkey,
@@ -208,6 +210,7 @@ pub mod wardy_vault {
         Ok(())
     }
 
+    /// Withdraws the flag and closes its account, so the same payee can be flagged again if it turns bad later.
     pub fn revoke_flag(ctx: Context<RevokeFlag>) -> Result<()> {
         let flag = &mut ctx.accounts.flag;
         flag.revoked = true;
@@ -244,7 +247,8 @@ fn today() -> Result<i64> {
     Ok(Clock::get()?.unix_timestamp.div_euclid(SECONDS_PER_DAY))
 }
 
-/// The flag account is always passed, at the address derived from the payee, so a caller can't hide it.
+/// The flag account is always passed, at the address derived from the vault's guard and the payee, so a caller can't
+/// hide it. Only the guard's own flags count: a flag anyone else made sits at another address.
 fn require_not_flagged(flag: &UncheckedAccount) -> Result<()> {
     if flag.owner != &crate::ID || flag.data_is_empty() {
         return Ok(());
@@ -431,8 +435,8 @@ pub struct Pay<'info> {
     pub vault_token: InterfaceAccount<'info, TokenAccount>,
     #[account(mut, token::mint = mint, token::token_program = token_program)]
     pub payee_token: InterfaceAccount<'info, TokenAccount>,
-    /// CHECK: address is derived from the payee's wallet; read only when it belongs to this program.
-    #[account(seeds = [FLAG_SEED, payee_token.owner.as_ref()], bump)]
+    /// CHECK: address is derived from this vault's guard and the payee's wallet; read only when it belongs to this program.
+    #[account(seeds = [FLAG_SEED, vault.guard.as_ref(), payee_token.owner.as_ref()], bump)]
     pub flag: UncheckedAccount<'info>,
     #[account(
         init,
@@ -511,15 +515,22 @@ pub struct FlagPayee<'info> {
     pub reporter: Signer<'info>,
     #[account(seeds = [VAULT_SEED, reporter_vault.owner.as_ref()], bump = reporter_vault.bump)]
     pub reporter_vault: Account<'info, Vault>,
-    #[account(init, payer = reporter, space = 8 + Flag::INIT_SPACE, seeds = [FLAG_SEED, payee.as_ref()], bump)]
+    #[account(init, payer = reporter, space = 8 + Flag::INIT_SPACE, seeds = [FLAG_SEED, reporter.key().as_ref(), payee.as_ref()], bump)]
     pub flag: Account<'info, Flag>,
     pub system_program: Program<'info, System>,
 }
 
 #[derive(Accounts)]
 pub struct RevokeFlag<'info> {
+    #[account(mut)]
     pub reporter: Signer<'info>,
-    #[account(mut, has_one = reporter @ WardyError::NotReporter, seeds = [FLAG_SEED, flag.payee.as_ref()], bump = flag.bump)]
+    #[account(
+        mut,
+        close = reporter,
+        has_one = reporter @ WardyError::NotReporter,
+        seeds = [FLAG_SEED, reporter.key().as_ref(), flag.payee.as_ref()],
+        bump = flag.bump,
+    )]
     pub flag: Account<'info, Flag>,
 }
 

@@ -17,3 +17,13 @@ export function foldText(text: string): string {
   const visible = text.normalize("NFKC").replace(/\p{Cf}/gu, "");
   return [...visible.toLowerCase()].map((character) => CONFUSABLE_LETTERS[character] ?? character).join("");
 }
+
+/**
+ * One invoice number, however it's written. "INV-1142", "inv 1142 " and "ＩＮＶ_1142" are the same bill, so a "pay
+ * again" can't slip past the duplicate check, or the vault's one-receipt-per-invoice rule, by re-spelling it.
+ */
+export function invoiceKey(invoiceId: string): string {
+  const folded = foldText(invoiceId).trim();
+  const bare = folded.replace(/[\s\-_./#:]+/g, "");
+  return bare || folded;
+}

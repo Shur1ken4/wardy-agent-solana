@@ -323,7 +323,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       }
       const { service } = tenancy.fallback();
       if ((request.body as { ownerId?: unknown } | null)?.ownerId === service.fleetOwnerId) throw unauthorized();
-      return service.view(await service.check(request.body));
+      return service.view(await service.check(request.body, { fromStranger: true }));
     },
   );
 

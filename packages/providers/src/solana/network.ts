@@ -1,5 +1,6 @@
-// The Wardy Network on Solana. A published report also becomes a flag account at an address derived from the payee,
-// which every vault reads before it pays. The flag holds only a hash of the signed report and which kinds of evidence
+// The Wardy Network on Solana. A published report also becomes a flag account at an address derived from the reporter
+// and the payee. Every vault this reporter guards reads it before it pays; a flag from anyone else sits at another
+// address, so a stranger can't block an honest payee, or reserve a scammer's address so it can never be flagged. The flag holds only a hash of the signed report and which kinds of evidence
 // fired: never the invoice, the amount, or anyone's payment history.
 import { createHash } from "node:crypto";
 import { address, type KeyPairSigner } from "@solana/kit";
@@ -44,7 +45,7 @@ export class SolanaNetworkPublisher {
     const ownerConfirmed = report.ownerConfirmed === true;
     try {
       const payee = address(report.payee);
-      const [flag] = await findFlagPda({ payee });
+      const [flag] = await findFlagPda({ reporter: this.options.reporter.address, payee });
       if ((await fetchMaybeFlag(this.connection.rpc, flag)).exists) return { status: "already_flagged" };
       const [reporterVault] = await findVaultPda({ owner: address(this.options.vaultOwner) });
       const evidenceHash = new Uint8Array(createHash("sha256").update(report.merkleLeaf).digest());
@@ -65,7 +66,7 @@ export class SolanaNetworkPublisher {
 
   async revoke(payeeAddress: string): Promise<FlagResult> {
     try {
-      const [flag] = await findFlagPda({ payee: address(payeeAddress) });
+      const [flag] = await findFlagPda({ reporter: this.options.reporter.address, payee: address(payeeAddress) });
       const signature = await this.connection.send(this.options.reporter, [getRevokeFlagInstruction({ reporter: this.options.reporter, flag })]);
       return { status: "flagged", txHash: signature, url: explorerTx(signature, this.options.cluster) };
     } catch (error) {
@@ -74,10 +75,13 @@ export class SolanaNetworkPublisher {
   }
 }
 
-/** Reads a payee's flag, from any reporter. Null when there's none. */
-export async function readFlag(connection: Pick<SolanaConnection, "rpc">, payee: string): Promise<OnChainFlag | null> {
-  if (!isValidSolanaAddress(payee)) return null;
-  const [flag] = await findFlagPda({ payee: address(payee) });
+/**
+ * Reads one reporter's flag on a payee: the vault's guard, the only reporter a vault listens to. Null when there's none,
+ * or it was withdrawn (withdrawing closes the account).
+ */
+export async function readFlag(connection: Pick<SolanaConnection, "rpc">, payee: string, reporter: string): Promise<OnChainFlag | null> {
+  if (!isValidSolanaAddress(payee) || !isValidSolanaAddress(reporter)) return null;
+  const [flag] = await findFlagPda({ reporter: address(reporter), payee: address(payee) });
   const account = await fetchMaybeFlag(connection.rpc, flag);
   if (!account.exists) return null;
   return {

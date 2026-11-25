@@ -121,7 +121,7 @@ export async function evaluatePayment(request: PaymentRequest, deps: CheckerDeps
     ...(deps.watchFor ? deps.watchFor(request.payee) : []),
     ...(flag && !flag.revoked
       ? [
-          makeSignal("NETWORK_FLAGGED_ON_CHAIN", "Another Wardy Agent flagged this payee on Solana, so every vault refuses to pay it.", {
+          makeSignal("NETWORK_FLAGGED_ON_CHAIN", "This Wardy Agent flagged this payee on Solana, so every vault it guards refuses to pay it.", {
             reporter: flag.reporter,
             families: flag.families,
             ownerConfirmed: flag.ownerConfirmed,

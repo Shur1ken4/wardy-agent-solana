@@ -84,7 +84,7 @@ show(
 const reader = connect(setup.rpcUrl);
 let flag = null;
 for (let tries = 0; tries < 30 && !flag; tries += 1) {
-  flag = await readFlag(reader, scam);
+  flag = await readFlag(reader, scam, (await signerFromJson(JSON.stringify(setup.guardKey))).address);
   if (!flag) await new Promise((resolve) => setTimeout(resolve, 2000));
 }
 console.log(`\n   Wardy Network: ${flag ? `flagged on Solana by ${flag.reporter} (evidence families ${flag.families.toString(2)})` : "no flag yet"}`);

@@ -17,7 +17,7 @@ got an AI agent's wallet to send tokens worth about $155,000 to $180,000 (on Bas
 
 | Step | What happens |
 |---|---|
-| **Stop** | The agent holds no key. Its money sits in a vault program on Solana that pays only with Wardy Agent's verdict: ALLOW pays, HOLD asks the owner's phone, BLOCK refuses and flags the address for every agent. Even Wardy Agent's own key can't pay twice, over the cap or to a flagged payee. |
+| **Stop** | The agent holds no key. Its money sits in a vault program on Solana that pays only with Wardy Agent's verdict: ALLOW pays, HOLD asks the owner's phone, BLOCK refuses and flags the address for every vault Wardy Agent guards. Even Wardy Agent's own key can't pay twice, over the cap or to a flagged payee. |
 | **Notice** | The watchtower alerts in seconds: a supplier being imitated, scams in a burst, money leaving the vault outside Wardy Agent. |
 | **Contain** | One tap freezes the vault on Solana. |
 | **Investigate** | Incident: what was paid, where it went, an evidence pack. |
