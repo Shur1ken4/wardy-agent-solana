@@ -1,0 +1,30 @@
+# Fly.io settings for the public Wardy Agent on Solana: sandboxes with test money only, no keys. One small machine,
+# always on, so a judge never waits for a cold start. Its own app, separate from the NEAR project's "wardy-agent".
+app = "wardy-agent-solana"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  WARDY_DATA_DIR = "/tmp/wardy-agent"
+  WARDY_PUBLIC_URL = "https://wardy-agent-solana.fly.dev"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -40,6 +40,9 @@ agent ── "pay this" ──▶ Wardy Agent checks it ──▶ ALLOW ──�
 
 ## Try it in 2 minutes (no keys, no funds)
 
+**Live:** [wardy-agent-solana.fly.dev](https://wardy-agent-solana.fly.dev). Each visitor gets their own sandbox with test money;
+the public server holds no keys (`npm run serve`, `scripts/serve.ts`).
+
 Needs Node 22.22 or newer.
 
 ```bash

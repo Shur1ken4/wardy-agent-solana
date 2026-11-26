@@ -1,0 +1,17 @@
+# Never in the image: secrets, local data and anything built on this machine.
+.env
+.env.*
+!.env.example
+.data
+secrets
+*.key
+*.pem
+*-keypair.json
+.git
+node_modules
+**/node_modules
+**/dist
+coverage
+target
+apps/seeker-android
+.claude
