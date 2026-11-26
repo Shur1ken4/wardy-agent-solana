@@ -30,3 +30,5 @@ apps/seeker-android/local.properties
 *.keystore
 *.jks
 *.tsbuildinfo
+
+publish/

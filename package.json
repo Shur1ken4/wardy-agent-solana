@@ -40,7 +40,8 @@
     "x402:demo": "tsx scripts/x402-demo.ts",
     "x402:devnet": "tsx scripts/x402-devnet.ts",
     "demo:agent-kit": "npm --prefix examples/agent-kit ci --no-audit --no-fund && npm --prefix examples/agent-kit run demo",
-    "demo:pay-sh": "npm --prefix examples/pay-sh ci --no-audit --no-fund && npm --prefix examples/pay-sh run demo"
+    "demo:pay-sh": "npm --prefix examples/pay-sh ci --no-audit --no-fund && npm --prefix examples/pay-sh run demo",
+    "pack:packages": "tsx scripts/pack-packages.ts"
   },
   "devDependencies": {
     "@codama/nodes-from-anchor": "1.5.6",

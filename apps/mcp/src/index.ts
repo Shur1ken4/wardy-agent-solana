@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // The MCP server, over stdio. It deliberately reads only these few settings and never loads `.env`: a worker agent
 // runs this, and a worker agent must never be able to reach provider keys or the grant token.
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
