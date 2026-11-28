@@ -334,10 +334,10 @@ describe("the results", () => {
       leaves: covered,
     });
     expect(networkLines(offline.network, anchorOver(leaves)).join("\n")).toContain("https://testnet.near.rocks/tx/TX");
-    expect(networkLines(offline.network, anchorOver(leaves.slice(1))).join("\n")).toContain("aren't anchored yet");
+    expect(networkLines(offline.network, anchorOver(leaves.slice(1))).join("\n")).toContain("stay off chain");
     expect(networkLines(offline.network, anchorOver(leaves.slice(1))).join("\n")).not.toContain("near.rocks");
-    expect(networkLines(offline.network, null).join("\n")).toContain("aren't anchored yet");
-    expect(networkLines(new ReportStore(), anchorOver(leaves)).join("\n")).toContain("aren't anchored yet");
+    expect(networkLines(offline.network, null).join("\n")).toContain("stay off chain");
+    expect(networkLines(new ReportStore(), anchorOver(leaves)).join("\n")).toContain("stay off chain");
   });
 
   it("the committed seed feed is exactly what a fresh run produces", () => {

@@ -53,7 +53,7 @@ export function networkLines(network: ReportStore, anchor: AnchorRecord | null):
   const anchored = anchor !== null && leaves.length > 0 && leaves.every((leaf) => anchor.leaves.includes(leaf));
   return [
     `Wardy Network: this run produced ${network.all().length} signed reports, labelled as seed.`,
-    ...(anchored ? [`Their root is anchored on NEAR testnet: ${anchor.txUrl}`, "Check it yourself: npm run network:verify"] : ["They aren't anchored yet: the Attack Lab's output changed since the last anchor."]),
+    ...(anchored ? [`Their Merkle root is anchored on chain: ${anchor.txUrl}`, "Check it yourself: npm run network:verify"] : ["Seed reports stay off chain. On devnet, a real report also becomes a flag account the vault program reads."]),
   ];
 }
 

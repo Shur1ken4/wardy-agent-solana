@@ -89,7 +89,7 @@ payee). `npm run x402:devnet` does real x402 payments on devnet.
 
 ## The owner's phone
 
-`/phone`, and the Seeker app in `apps/seeker-android`: Wardy, the payments waiting for you, alerts as they happen, and
+`/phone`, and the Seeker app in `apps/seeker-android`: the shield mascot, the payments waiting for you, alerts as they happen, and
 one Freeze button that freezes the vault on Solana. Connect your wallet to make the phone the vault's owner.
 
 ## Do X, see Y
@@ -102,12 +102,12 @@ one Freeze button that freezes the vault on Solana. Connect your wallet to make 
 | `npm test` | About 1,400 tests, including the vault program in LiteSVM |
 | `npm run loop:devnet` | Real devnet transactions, and the program refusing the guard key |
 | `npm run x402:devnet` | An agent buying from six x402 APIs on devnet: the honest one paid, five attacks stopped |
-| `npm run dev`, then open `/phone` | The owner's phone: Wardy, held payments, alerts, Freeze |
+| `npm run dev`, then open `/phone` | The owner's phone: the mascot, held payments, alerts, Freeze |
 | `npm run dev`, **Play demo traffic** | Verdicts arriving live, and the watchtower saying "Your agent is under attack" |
 | On the dashboard, open a BLOCK | The lookalike address, character by character |
 | `npm run dev`, then **Incident** | Freeze, what was paid, where it went, and an evidence pack |
 | `npm run agent -- --scenario lookalike` | A gullible agent asking Wardy Agent to pay a scam |
-| `npm run verify-audit` | The hash-chained audit log checks out |
+| `npm run verify-audit -- apps/attack-lab/results/audit.jsonl` | The hash-chained audit log checks out: every entry linked, every signature valid |
 | `curl localhost:8787/llms.txt` (while `npm run dev` runs) | How an AI agent learns to use it |
 
 ## Attack Lab results
@@ -201,11 +201,17 @@ Also built **before**, for Solana Mobile's CLOCK IN hackathon (Oct 2026), Shurik
 [seeker-shield](https://github.com/Shur1ken4/seeker-shield): the Wardy mascot and the Mobile Wallet Adapter setup on the
 phone are copied from it, and the Seeker APK is packaged the same way. That repo is unchanged.
 
-Built **during** Dev3pack: the vault program (Anchor), its client and tests, Solana custody, Solana account history,
+Also built **before** the hackathon, in this repo, from Nov 19 to Nov 26 (every date is in git): the Solana version
+itself. That is the vault program (Anchor), its client and tests, Solana custody, Solana account history, the
 address-poisoning and token-impersonation detectors, the Wardy Network on Solana (flag accounts the vault reads), the
-devnet setup and loop, every Solana scenario, the x402 package and demo seller, the phone app and its vault
-takeover, the Seeker Android shell, the watchtower and its live alerts, the Incident screen, the policy preview, the
-Solana Agent Kit plugin and the pay.sh example. NEAR-only code (custody, wallet sign-in, hosting) was removed.
+devnet setup and loop, every Solana scenario, the x402 package and demo seller, the phone app and its vault takeover,
+the Seeker Android shell, the watchtower and its live alerts, the Incident screen, the policy preview, the Solana Agent
+Kit plugin, the pay.sh example, a security pass that fixed four gaps, and the public server. NEAR-only code (custody,
+wallet sign-in, hosting) was removed.
+
+Built **during** Dev3pack (Nov 27 to 29): a final check of everything from a clean clone, with fixes (the phone page
+on the public server makes its own sandbox, demo wording left over from the NEAR version, the README steps), the video
+script (`docs/VIDEO_SCRIPT.md`), and publishing the Agent Kit plugin on npm.
 
 ## Related work and credits
 

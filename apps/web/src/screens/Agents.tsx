@@ -156,7 +156,7 @@ export function HostedConnect() {
           <p className="note" style={{ marginTop: 12 }}>Copy it now. It isn't shown again.</p>
           <CopyLine text={token} />
           <p className="note" style={{ marginTop: 12 }}>For an MCP client, with this project cloned, use these settings:</p>
-          <CopyLine text={`WARDY_API_URL=${origin} WARDY_AGENT_TOKEN=${token} WARDY_OWNER_ID=${policy?.ownerId ?? "your-account.near"}`} />
+          <CopyLine text={`WARDY_API_URL=${origin} WARDY_AGENT_TOKEN=${token} WARDY_OWNER_ID=${policy?.ownerId ?? "demo-owner"}`} />
         </>
       ) : null}
       {error ? <p className="note note-error" role="alert">{error}</p> : null}

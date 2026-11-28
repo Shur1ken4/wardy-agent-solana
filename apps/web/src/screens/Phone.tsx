@@ -5,7 +5,7 @@ import type { Verdict } from "@wardy-agent/core";
 import { PhoneWallet } from "../components/PhoneWallet";
 import { WardyMascot, type WardyMood } from "../components/WardyMascot";
 import { useWatchAlerts } from "../components/WatchtowerPanel";
-import { api, type Health, OFFLINE_OWNER_CREDENTIAL, setApiCredential, type Stats } from "../lib/api";
+import { api, type Health, OFFLINE_OWNER_CREDENTIAL, savedCredential, setApiCredential, type Stats } from "../lib/api";
 import { formatAmount, lookalikeSignal, payeeParts } from "../lib/format";
 
 const PHONE_KEY = "wardy-agent-phone-credential";
@@ -88,7 +88,7 @@ function HoldCard({ hold, onDecide }: { hold: Hold; onDecide: (id: string, actio
 }
 
 export function Phone() {
-  const [credential] = useState<string | null>(() => readPairing(window.location.hash) ?? storedCredential());
+  const [credential, setCredential] = useState<string | null>(() => readPairing(window.location.hash) ?? storedCredential());
   const [health, setHealth] = useState<Health | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [holds, setHolds] = useState<Hold[]>([]);
@@ -111,7 +111,18 @@ export function Phone() {
     try {
       const nextHealth = await api.health();
       setHealth(nextHealth);
-      const owner = credential ?? (nextHealth.mode === "offline" ? OFFLINE_OWNER_CREDENTIAL : null);
+      let owner = credential ?? (nextHealth.mode === "offline" && !nextHealth.hosted ? OFFLINE_OWNER_CREDENTIAL : null);
+      // On the public server: the sandbox this tab's dashboard made, or a sandbox of the phone's own, so a visitor who
+      // opens the phone page first still gets something to play with.
+      if (nextHealth.hosted) {
+        setApiCredential(owner ?? savedCredential());
+        const works = (owner ?? savedCredential()) ? await api.stats().then(() => true, () => false) : false;
+        owner = works ? (owner ?? savedCredential()) : (await api.sandbox()).ownerToken;
+        if (owner !== credential) {
+          storeCredential(owner);
+          setCredential(owner);
+        }
+      }
       setApiCredential(owner);
       if (!owner) return;
       const [approvals, nextStats, recent] = await Promise.all([api.approvals(), api.stats(), api.verdicts(1)]);
