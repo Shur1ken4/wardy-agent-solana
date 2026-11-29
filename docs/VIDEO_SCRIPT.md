@@ -1,6 +1,6 @@
 # The Dev3pack video
 
-**Strictly under 3 minutes.** A video over 3:00 loses prize eligibility, so the script runs about 2:15 and leaves
+**Strictly under 3 minutes.** A video over 3:00 loses prize eligibility, so the script runs about 2:30 and leaves
 margin. It shows the real product: the live site, Solana Explorer, the npm package and the Attack Lab. Built like a YC
 pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line to close.
 
@@ -20,8 +20,8 @@ pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line 
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | Live site, top | "AI agents can now spend money for you. But they're easy to trick. One fake bill, and the money is gone. With crypto, you can't get it back." |
-| 0:12 | Point at the headline | "Wardy Agent fixes that. Your agent can be tricked. Its wallet can't. The agent has no key to the money. It has to ask Wardy Agent, and Wardy Agent checks every payment first. Like a bank's fraud check, for AI agents on Solana." |
+| 0:00 | Live site, top | "More and more, AI agents pay for things on their own. Solana and Google Cloud just launched Pay.sh, so agents can buy services by themselves. At the same time, scammers took at least fourteen billion dollars in crypto last year, and scams where someone pretends to be someone else grew more than ten times. An agent can't tell a fake bill from a real one. And crypto has no refund." |
+| 0:25 | Point at the headline | "Wardy Agent fixes that. Your agent can be tricked. Its wallet can't. The agent has no key to the money. It has to ask Wardy Agent, and Wardy Agent checks every payment first. Like a bank's fraud check, for AI agents on Solana." |
 | 0:30 | Press **Play demo traffic**. Click the BLOCK row that says "starts and ends like" | "Here a scammer sends a bill: 'we changed our address'. It looks the same at the start and the end. But the middle is different. Wardy Agent spots it, and says no." |
 | 0:50 | Close the panel. **Waiting for you** → **Review** → **Reject** | "This bill says: 'payment failed, pay again'. But we already paid it. So Wardy Agent asks me first. One tap: not paid twice." |
 | 1:05 | Press **Freeze**. Open **Attack Lab**, press **Run Attack Lab** | "If something looks wrong, one tap stops all payments." |
@@ -30,7 +30,7 @@ pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line 
 | 1:42 | Tab 1: Attack Lab results, scroll slowly | "We tried twelve tricks that really happen. Without Wardy Agent, the agent got fooled and paid. With it, nothing was lost, and honest bills still got paid." |
 | 2:02 | Live site, top | "Your agent can be tricked. Its wallet can't. Free for one agent, teams pay monthly. Try to trick it yourself: wardy-agent-solana dot fly dot dev." |
 
-About 2:15 at a calm pace. If you run long, pause less, but keep the BLOCK, the refused transaction and the Attack Lab.
+About 2:30 at a calm pace. If you run long, pause less, but keep the BLOCK, the refused transaction and the Attack Lab.
 
 **Tab 2** is a transaction the vault program refused on devnet. `npm run loop:devnet` prints its link under step 4
 ("On chain: ..."); open it before recording. Until it exists, show the vault program's page and say "The money is locked on
@@ -41,6 +41,9 @@ Solana. Even our own key can't pay the same bill twice, or pay more than you all
 - Every number on screen comes from a real run. The "without Wardy Agent" losses are a scripted worst case; don't quote
   an amount for them.
 - The $155,000 to $180,000 incident happened on Base, not Solana (OECD AI incident report). Don't say it was on Solana.
+- The opening numbers: Chainalysis's 2026 Crypto Crime report says scams took in at least $14 billion on chain in 2025
+  (it may reach $17 billion), and impersonation scams rose about 1,400% from 2024. Pay.sh launched on May 5, 2026, from
+  the Solana Foundation with Google Cloud. Say "at least fourteen billion" and "more than ten times", nothing bigger.
 - Never show a key, `.env`, a terminal with secrets, or your npm or GitHub settings.
 - Upload as **unlisted** on YouTube or as a Loom, and paste the public link in the form.
 
