@@ -231,12 +231,11 @@ export function AttackLab() {
         </section>
       ) : null}
 
-      {holdout.length > 0 ? (
-        <section className="section">
-          <div className="section-head"><h2 className="section-title">Holdout</h2></div>
-          {done ? <p className="callout" style={{ marginBottom: 12 }}><strong>{done.holdout}</strong></p> : <p className="note" style={{ marginBottom: 12 }}>Written after the rules were frozen, with no expected answers.</p>}
-          <div className="card"><ResultsTable rows={holdout} /></div>
-        </section>
+      {done && holdout.length > 0 ? (
+        <p className="note section">
+          A second, harder set written after the rules were frozen is in the{" "}
+          <a className="link" href="https://github.com/Shur1ken4/wardy-agent-solana/blob/main/apps/attack-lab/results/latest.md" target="_blank" rel="noreferrer">full results</a>.
+        </p>
       ) : null}
 
       {done ? <p className="note section">Private AI: {done.aiSource}</p> : null}

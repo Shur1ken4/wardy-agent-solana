@@ -279,7 +279,7 @@ async function main() {
     const committed = JSON.parse(readFileSync("apps/attack-lab/results/latest.json", "utf8")) as { totals: { honestPassed: number; honestTotal: number; falseBlocks: number } };
     const totals = await desktop.evaluate(() => [...document.querySelectorAll<HTMLElement>(".totals .tile-value")].map((tile) => tile.innerText));
     check("the lab's totals match the committed results", totals[2] === `${committed.totals.honestPassed} of ${committed.totals.honestTotal}` && totals[3] === String(committed.totals.falseBlocks), totals.join(" | "));
-    check("the holdout's misses are on the screen", /attacks still took money/.test(await textOf(desktop)));
+    check("the harder set's full results are linked", /harder set written after the rules were frozen/.test(await textOf(desktop)));
     await inspect(desktop, "desktop-07-attack-lab-results");
     await desktop.evaluate(() => document.querySelector<HTMLElement>(".step-chips a")?.click());
     await desktop.waitForSelector(".panel");

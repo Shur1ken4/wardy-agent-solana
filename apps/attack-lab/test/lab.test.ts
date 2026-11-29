@@ -410,13 +410,14 @@ describe("the holdout set", () => {
     expect(holdout.scenarios[0]?.with.steps[0]?.codes).not.toContain("NETWORK_REPORTED_SCAM");
   });
 
-  it("the demo prints it next to the headline, computed from the run", () => {
+  it("the demo points to the harder set's full results", () => {
     const line = holdoutLine(offline.holdout);
     const attacks = offline.holdout.scenarios.filter((scenario) => scenario.kind === "attack");
     const missed = attacks.filter((scenario) => Object.keys(scenario.with.lost).length > 0);
     expect(line).toContain(`${missed.length} of ${attacks.length} attacks still took money`);
     const result = spawnSync(process.execPath, ["--import", "tsx", "scripts/demo.ts", "--offline"], { encoding: "utf8" });
-    expect(result.stdout).toContain(line);
+    expect(result.stdout).toContain(`A second, harder set of ${offline.holdout.scenarios.length} scenarios`);
+    expect(result.stdout).toContain("apps/attack-lab/results/latest.md");
   }, 60_000);
 
   it("a miss in the holdout doesn't fail the run, but a miss in the main set does", () => {

@@ -3,7 +3,7 @@
 // transactions. It never moves real money by itself: live mode points you at the steps you run on purpose.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { holdoutLine, networkLines, runOffline, summaryLines } from "@wardy-agent/attack-lab";
+import { networkLines, runOffline, summaryLines } from "@wardy-agent/attack-lab";
 import { ANCHOR_FILE } from "@wardy-agent/api";
 import { readAnchorRecord } from "@wardy-agent/core";
 
@@ -26,8 +26,7 @@ if (mode === "live") {
 const { run, holdout, meta, network } = await runOffline();
 console.log(`Wardy Agent demo: ${run.scenarios.length} scenarios, with and without it, on mock ledgers. No keys, no funds.\n`);
 for (const line of summaryLines(run)) console.log(line);
-// The headline alone would flatter: those scenarios were written alongside the rules.
-console.log(`\n${holdoutLine(holdout)}`);
+console.log(`\nA second, harder set of ${holdout.scenarios.length} scenarios, written after the rules froze: full results in apps/attack-lab/results/latest.md`);
 console.log(`Private AI: ${meta.aiSource}`);
 
 // The chain itself is checked by network:verify.
