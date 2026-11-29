@@ -8,8 +8,22 @@ on Base. Reportedly no key was stolen: the agent obeyed
 ([OECD AI incident report](https://oecd.ai/en/incidents/2026-05-04-4a73)). Agents that pay for APIs on their own read
 bills written by the seller. Spending limits don't help when the scam fits under them.
 
-**Beta: devnet and test money only, not audited.** Program on devnet:
-[`BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ`](https://explorer.solana.com/address/BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ?cluster=devnet)
+Wardy Agent is your AI agent's bodyguard: it stands between the agent and the wallet. The agent holds no key, so it
+has to ask Wardy Agent to pay, and Wardy Agent checks the bill first.
+
+**Beta: devnet and test money only, not audited.**
+
+| Check it yourself | Where |
+|---|---|
+| Live app (your own sandbox, test money) | [wardy-agent-solana.fly.dev](https://wardy-agent-solana.fly.dev) |
+| Vault program on devnet (Anchor, IDL published) | [`BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ`](https://explorer.solana.com/address/BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ?cluster=devnet) |
+| The program refusing Wardy Agent's own key: a flagged scammer | [failed tx, log: "This payee is flagged in the Wardy Network"](https://explorer.solana.com/tx/3NxWVnvr91BiWp7ZSEHRZWqUXvJJoJPqp3hXxeZrZG64pSi8UJNfCnzyzgEmTBftLkywLSZRRueNZg26DdoWS2e7?cluster=devnet) |
+| ...over the owner's cap | [failed tx, log: "Over the per-payment cap"](https://explorer.solana.com/tx/4dCjno87EEqxnpzj19qxPpS3b32gy2hDFzaJKwGTFG8W2PXA5Gr4PSqMM8xsXouKsPGUmrXoMyRQNGDzxa9rWg6S?cluster=devnet) |
+| ...the same invoice twice | [failed tx: the invoice's receipt account already exists](https://explorer.solana.com/tx/4jVf2RJ1QWQ4Zk5VH8vQS738DoE8PhNxDhkRNdBMNSecGnU8frKCkP3Cjb2Zhx1sFu13uswrwU5RoZYiY7YHBZof?cluster=devnet) |
+| A checked payment the vault made | [tx](https://explorer.solana.com/tx/4WB8G5mTniASBwQ3TJJFGMYk5bw4NGsUS9nA4TvtFaBCQvTjTmX871LKJk5rrHCfqrhf8NYnGsDGLUq38wtNXiLR?cluster=devnet) |
+| npm packages | [@wardy-agent/agent-kit](https://www.npmjs.com/package/@wardy-agent/agent-kit) · [@wardy-agent/x402](https://www.npmjs.com/package/@wardy-agent/x402) · [@wardy-agent/mcp](https://www.npmjs.com/package/@wardy-agent/mcp) |
+
+The transactions above are from `npm run loop:devnet` on Nov 29, 2026; run it again and you get new ones.
 
 ## The problem
 
@@ -211,7 +225,8 @@ wallet sign-in, hosting) was removed.
 
 Built **during** Dev3pack (Nov 27 to 29): a final check of everything from a clean clone, with fixes (the phone page
 on the public server makes its own sandbox, demo wording left over from the NEAR version, the README steps), the video
-script (`docs/VIDEO_SCRIPT.md`), and publishing the Agent Kit plugin on npm.
+script (`docs/VIDEO_SCRIPT.md`), publishing the three packages on npm, deploying the vault program's security fix to
+devnet and publishing its IDL, and making `loop:devnet` land the program's refusals on chain so anyone can open them.
 
 ## Related work and credits
 
