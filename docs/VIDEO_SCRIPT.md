@@ -21,14 +21,14 @@ pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line 
 | Time | Do | Say |
 |---|---|---|
 | 0:00 | Live site, top | "AI agents now have wallets. Scammers noticed. Solana and Google Cloud just launched Pay.sh, so agents can buy services on their own. Last year, scammers took at least fourteen billion dollars in crypto, and scams where someone pretends to be someone else grew more than ten times. This year, one hidden message made an AI agent send away about a hundred and sixty thousand dollars. An agent can't tell a fake bill from a real one. And crypto has no refund." |
-| 0:30 | Point at the headline | "Wardy Agent stands between your AI agent and your money. The agent can be fooled. Your money can't. The agent has no key to the money. It has to ask Wardy Agent, and Wardy Agent checks every payment first. Like a bank's fraud check, for AI agents on Solana." |
+| 0:30 | Point at the headline | "Wardy Agent is your AI agent's bodyguard. It stands between your agent and your wallet. The agent has no key. Every time it wants to pay, it has to ask Wardy Agent, and Wardy Agent checks the bill first. Like a bank's fraud check, for AI agents on Solana." |
 | 0:48 | Press **Play demo traffic**. Click the BLOCK row that says "starts and ends like" | "Here a scammer sends a bill: 'we changed our address'. It looks the same at the start and the end. But the middle is different. Wardy Agent spots it, and says no." |
 | 1:08 | Close the panel. **Waiting for you** → **Review** → **Reject** | "This bill says: 'payment failed, pay again'. But we already paid it. So Wardy Agent asks me first. One tap: not paid twice." |
 | 1:23 | Press **Freeze**. Open **Attack Lab**, press **Run Attack Lab** | "If something looks wrong, one tap stops all payments." |
 | 1:30 | Tab 2: the refused transaction in Solana Explorer. Point at "failed" | "And you don't have to just trust us. The money is locked on Solana. Here even our own key tried to pay the same bill twice. Solana said no. Anyone can check." |
 | 1:50 | Tab 3: npm | "For developers, adding it takes one line." |
 | 2:00 | Tab 1: Attack Lab results, scroll slowly | "We tried twelve tricks that really happen. Without Wardy Agent, the agent got fooled and paid. With it, nothing was lost, and honest bills still got paid." |
-| 2:20 | Live site, top | "The agent can be fooled. Your money can't. Free for one agent, teams pay monthly. Try to trick it yourself: wardy-agent-solana dot fly dot dev." |
+| 2:20 | Live site, top | "Wardy Agent: a bodyguard between your AI agent and your wallet. Free for one agent, teams pay monthly. Try to trick it yourself: wardy-agent-solana dot fly dot dev." |
 
 About 2:35 at a calm pace. If you run long, pause less, but keep the BLOCK, the refused transaction and the Attack Lab.
 
