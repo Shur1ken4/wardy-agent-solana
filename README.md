@@ -21,9 +21,24 @@ has to ask Wardy Agent to pay, and Wardy Agent checks the bill first.
 | ...over the owner's cap | [failed tx, log: "Over the per-payment cap"](https://explorer.solana.com/tx/4dCjno87EEqxnpzj19qxPpS3b32gy2hDFzaJKwGTFG8W2PXA5Gr4PSqMM8xsXouKsPGUmrXoMyRQNGDzxa9rWg6S?cluster=devnet) |
 | ...the same invoice twice | [failed tx: the invoice's receipt account already exists](https://explorer.solana.com/tx/4jVf2RJ1QWQ4Zk5VH8vQS738DoE8PhNxDhkRNdBMNSecGnU8frKCkP3Cjb2Zhx1sFu13uswrwU5RoZYiY7YHBZof?cluster=devnet) |
 | A checked payment the vault made | [tx](https://explorer.solana.com/tx/4WB8G5mTniASBwQ3TJJFGMYk5bw4NGsUS9nA4TvtFaBCQvTjTmX871LKJk5rrHCfqrhf8NYnGsDGLUq38wtNXiLR?cluster=devnet) |
+| Demo video (2:10) | [youtu.be/iapFkKxbzWs](https://youtu.be/iapFkKxbzWs) |
 | npm packages | [@wardy-agent/agent-kit](https://www.npmjs.com/package/@wardy-agent/agent-kit) · [@wardy-agent/x402](https://www.npmjs.com/package/@wardy-agent/x402) · [@wardy-agent/mcp](https://www.npmjs.com/package/@wardy-agent/mcp) |
 
 The transactions above are from `npm run loop:devnet` on Nov 29, 2026; run it again and you get new ones.
+
+## For judges: each criterion and where to check it
+
+| Criterion | Evidence you can check |
+|---|---|
+| Product clarity | One idea: the agent holds no key, so every payment has to pass Wardy Agent's check. [How it works](#how-it-works) |
+| Real-world impact | A real incident ([OECD report](https://oecd.ai/en/incidents/2026-05-04-4a73)), and agents already paying on their own through [Pay.sh](https://pay.sh). The attacks it stops are listed under [The problem](#the-problem) |
+| Working demo | The [live app](https://wardy-agent-solana.fly.dev) and `npm run demo -- --offline` (no keys, about 2 minutes, output shown below) |
+| Deployed | Live app, the vault program on devnet with its IDL, three packages on npm (table above) |
+| Use of Solana | An Anchor program, [`programs/wardy_vault/src/lib.rs`](programs/wardy_vault/src/lib.rs): PDA vault per owner, a receipt account per invoice so nothing pays twice, per-payment and daily caps, freeze, and flag accounts it reads before paying. A Codama client, LiteSVM tests, and the refusals on devnet above. Integrations with Solana Agent Kit, Pay.sh and x402 |
+| Code quality | 1,452 tests (`npm test`), including the program in LiteSVM; typecheck, a secret scan and the offline demo run in CI on every commit |
+| Honest scope | [What's proven vs what's trusted](#whats-proven-vs-whats-trusted), a holdout set that shows what the rules still miss, and [what was built before the hackathon](#built-before-vs-during-dev3pack) |
+
+The rules themselves: [docs/RULES.md](docs/RULES.md). Connecting an agent: [docs/MCP_SETUP.md](docs/MCP_SETUP.md).
 
 ## The problem
 
