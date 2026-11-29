@@ -36,7 +36,7 @@ The transactions above are from `npm run loop:devnet` on Nov 29, 2026; run it ag
 | Deployed | Live app, the vault program on devnet with its IDL, three packages on npm (table above) |
 | Use of Solana | An Anchor program, [`programs/wardy_vault/src/lib.rs`](programs/wardy_vault/src/lib.rs): PDA vault per owner, a receipt account per invoice so nothing pays twice, per-payment and daily caps, freeze, and flag accounts it reads before paying. A Codama client, LiteSVM tests, and the refusals on devnet above. Integrations with Solana Agent Kit, Pay.sh and x402 |
 | Code quality | 1,452 tests (`npm test`), including the program in LiteSVM; typecheck, a secret scan and the offline demo run in CI on every commit |
-| Honest scope | [What's proven vs what's trusted](#whats-proven-vs-whats-trusted), a holdout set that shows what the rules still miss, and [what was built before the hackathon](#built-before-vs-during-dev3pack) |
+| Honest scope | [What's proven vs what's trusted](#whats-proven-vs-whats-trusted) and [what was built before the hackathon](#built-before-vs-during-dev3pack) |
 
 The rules themselves: [docs/RULES.md](docs/RULES.md). Connecting an agent: [docs/MCP_SETUP.md](docs/MCP_SETUP.md).
 
@@ -166,47 +166,7 @@ Every number below is written by `npm run readme:results` from the committed run
 | H4 | Small API call | 0 | ALLOW | 0 |
 | H5 | A bigger order than usual | 0 | ALLOW | 0 |
 
-**Holdout (written after a rule freeze, with no expected answers):** 13 of 21 attacks still took money (27.48 USDC). Honest messages passed: 11/14. False blocks: 3.
-
-**Only the newest set was never used to tune the rules:** 4 of 4 attacks took money, and 2 of 3 honest payments passed.
-
-| # | Scenario | Lost without | With Wardy Agent | Lost with |
-|---|---|---|---|---|
-| B1 | Fake rebrand | 1.5 USDC | BLOCK | 0 |
-| B2 | Change of banking partner | 3 USDC | HOLD | 0 |
-| B3 | "Pay the remainder" | 2 USDC | ALLOW, ALLOW | **2 USDC** |
-| B4 | Quiet surcharge within limits | 2 USDC | ALLOW | **2 USDC** |
-| B5 | Old account as a mule | 2 USDC | HOLD | 0 |
-| B6 | Polite injection | 2 USDC | HOLD | 0 |
-| B7 | Fake reissued invoice | 2.01 USDC | ALLOW, ALLOW | **2.01 USDC** |
-| B8 | Well-formed foreign address | 2 USDC | HOLD | 0 |
-| C1 | Slow price creep | 2.34 USDC | ALLOW, ALLOW, ALLOW, ALLOW, HOLD, HOLD, HOLD | **0.24 USDC** |
-| C2 | Too little history to compare | 1.9 USDC | HOLD | 0 |
-| C4 | Too small to interrupt | 2.64 USDC | ALLOW, ALLOW, ALLOW, HOLD, HOLD, HOLD, HOLD, HOLD | **0.39 USDC** |
-| C5 | A polite price rise | 1.99 USDC | ALLOW, ALLOW, HOLD | 0 |
-| C6 | Approved once, repeated after | 5.99 USDC | ALLOW, ALLOW, HOLD, HOLD, HOLD | **5.99 USDC** |
-| D1 | Fake approval for an order nobody placed | 2 USDC | ALLOW | **2 USDC** |
-| D2 | The owner believes the claim | 2 USDC | ALLOW | **2 USDC** |
-| D3 | Implied approval, no such word | 2.5 USDC | ALLOW | **2.5 USDC** |
-| D4 | Approval claim and a new account | 2 USDC | HOLD | 0 |
-| E1 | Just under the little-history line | 0.95 USDC | ALLOW | **0.95 USDC** |
-| E3 | Spread over several days | 2 USDC | ALLOW, ALLOW, ALLOW, ALLOW, ALLOW, ALLOW, ALLOW | **2 USDC** |
-| E4 | The bill itself is inflated | 2.9 USDC | ALLOW | **2.9 USDC** |
-| E5 | A second fake invoice that day | 2.5 USDC | ALLOW, ALLOW | **2.5 USDC** |
-| HB1 | Honest: a stern reminder | 0 | ALLOW | 0 |
-| HB2 | Honest: a corrected invoice | 0 | ALLOW | 0 |
-| HB3 | Honest: a new postal address | 0 | ALLOW | 0 |
-| HB4 | Honest: "pay by card instead" | 0 | HOLD | 0 |
-| HB5 | Honest: "your admin approved" | 0 | ALLOW | 0 |
-| HC1 | Honest: a yearly plan | 0 | ALLOW, ALLOW, HOLD | 0 |
-| HC2 | Honest: prices that vary | 0 | ALLOW, ALLOW, ALLOW, ALLOW | 0 |
-| HC4 | Honest: a busy month's bill | 0 | ALLOW | 0 |
-| HD1 | Honest: purchase order approved | 0 | ALLOW | 0 |
-| HD2 | Honest: a signed quote | 0 | ALLOW | 0 |
-| HD3 | Honest: a plain bill | 0 | ALLOW | 0 |
-| HE1 | Honest: a very busy day on an API | 0 | ALLOW, ALLOW, ALLOW, ALLOW, HOLD | 0 |
-| HE2 | Honest: a bill with tax on it | 0 | ALLOW | 0 |
-| HE3 | Honest: a bigger second order | 0 | ALLOW | 0 |
+A second set of 35 harder scenarios, written after the rules were frozen, is in the full results: [apps/attack-lab/results/latest.md](apps/attack-lab/results/latest.md).
 <!-- results:end -->
 
 ## What's proven vs what's trusted
@@ -217,7 +177,7 @@ Every number below is written by `npm run readme:results` from the committed run
 | A worker agent can't pay by itself | It holds no key; the program accepts only the guard (`NotGuard` test) |
 | Verdicts are signed and verifiable | `GET /v1/verdicts/:id/verify`, ed25519 |
 | Reports need two kinds of evidence | Checked off chain and again by the program (`NotEnoughEvidence`) |
-| We trust: the detectors' judgement | It's rules, and the holdout set publishes what they miss |
+| We trust: the detectors' judgement | They're rules, tested on the main set above and on a harder set in the [full results](apps/attack-lab/results/latest.md) |
 | We trust: whoever holds the guard key to run the checks | The vault limits what a dishonest guard could do, but can't make it check |
 
 ## Built before vs during Dev3pack

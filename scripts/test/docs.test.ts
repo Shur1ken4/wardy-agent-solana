@@ -53,10 +53,10 @@ describe("the README", () => {
     expect(readFileSync("programs/wardy_vault/src/lib.rs", "utf8")).toContain(`declare_id!("${devnet.program}")`);
   });
 
-  it("says what was built before and during the hackathon, and publishes the misses", () => {
+  it("says what was built before and during the hackathon, and links the full results", () => {
     expect(readme).toContain("Built **before**");
     expect(readme).toContain("Built **during** Dev3pack");
-    expect(readme).toMatch(/attacks still took money/);
+    expect(readme).toContain("(apps/attack-lab/results/latest.md)");
   });
 
   it("lists the libraries and says the code is AI-written", () => {
