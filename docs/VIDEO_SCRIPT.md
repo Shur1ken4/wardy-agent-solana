@@ -1,6 +1,6 @@
 # The Dev3pack video
 
-**Strictly under 3 minutes.** A video over 3:00 loses prize eligibility, so the script runs 2:40 and leaves 20 seconds of
+**Strictly under 3 minutes.** A video over 3:00 loses prize eligibility, so the script runs about 2:10 and leaves
 margin. It shows the real product: the live site, Solana Explorer, the npm package and the Attack Lab. Built like a YC
 pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line to close.
 
@@ -17,19 +17,19 @@ pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line 
 
 ## The shots
 
-| Time | Screen | Do | Say |
-|---|---|---|---|
-| 0:00–0:15 | Live site, top of the page | Nothing yet | "AI agents now pay for things on their own. And they can be tricked into paying a scammer: in May, one hidden instruction made an agent's wallet send away about a hundred and sixty thousand dollars. Crypto can't be refunded." |
-| 0:15–0:28 | Same | Point at the headline | "Wardy Agent is a payment firewall for AI agents on Solana. The agent holds no key. Every payment is checked before money leaves a vault the agent can't touch." |
-| 0:28–0:55 | Live checks | Press **Play demo traffic**. Wait for the first ALLOW, then the BLOCK. Click the BLOCK row whose reason says "starts and ends like" | "Here's an agent paying bills. An honest bill from a supplier I've paid before: paid. Then the same company says 'our wallet changed'. The address looks identical, but Wardy Agent lights up the characters that differ, and blocks it. Nothing paid." |
-| 0:55–1:15 | **Waiting for you** | Close the panel. Under **Waiting for you**, press **Review**, then **Reject** | "This one says 'payment failed, please pay again'. It didn't fail: the same bill was paid seconds ago. So Wardy Agent asks me first. One tap, and nothing is paid twice." |
-| 1:15–1:30 | Top bar | Press **Freeze**: the orange bar says nothing can be paid. Then open **Attack Lab** and press **Run Attack Lab** (it needs about 20 seconds, so it runs while you show the next two tabs) | "If my agent is under attack, the watchtower alerts me within seconds, and one tap freezes everything." |
-| 1:30–1:50 | Tab 2: Solana Explorer, the vault program | Scroll the program's transactions slowly | "And this isn't just a rule on a server. The vault is a Solana program. Even our own key can't pay the same invoice twice, can't go over the owner's cap, and can't pay a payee we flagged." |
-| 1:50–2:10 | Tab 3: the npm page | Point at `npm install @wardy-agent/agent-kit` | "For developers, it's one line. A plugin for Solana Agent Kit, a safe fetch for x402 and pay.sh, and an MCP server for Claude and Cursor. They're on npm today." |
-| 2:10–2:30 | Back to tab 1: **Attack Lab** | The run has finished. Scroll slowly through the table: every row says 0 lost with Wardy Agent | "We replay twelve real attack patterns against the same agent, with and without Wardy Agent. Without it, the agent loses money. With it: nothing lost, and every honest payment still goes through." |
-| 2:30–2:40 | Live site, top | Nothing | "Wardy Agent. AI agents get tricked into paying scammers; we check every payment before the money leaves. Try to trick it yourself: wardy-agent-solana dot fly dot dev." |
+| Time | Do | Say |
+|---|---|---|
+| 0:00 | Live site, top | "AI agents now pay on their own. And they can be tricked into paying a scammer. Crypto can't be refunded." |
+| 0:10 | Point at the headline | "Wardy Agent is a payment firewall for AI agents on Solana. The agent has no key. Every payment is checked first." |
+| 0:20 | Press **Play demo traffic**. Click the BLOCK row that says "starts and ends like" | "A supplier says: our wallet changed. The address looks the same. Wardy Agent shows the difference, and blocks it." |
+| 0:45 | Close the panel. **Waiting for you** → **Review** → **Reject** | "Payment failed, pay again? It was already paid. Wardy Agent asks me. One tap: not paid twice." |
+| 1:05 | Press **Freeze**. Open **Attack Lab**, press **Run Attack Lab** | "Under attack? One tap freezes everything." |
+| 1:15 | Tab 2: Solana Explorer | "The vault is a Solana program. Even our own key can't pay twice, overspend, or pay a flagged payee." |
+| 1:30 | Tab 3: npm | "For developers, it's one install: Solana Agent Kit, x402, and MCP." |
+| 1:45 | Tab 1: Attack Lab results, scroll slowly | "Twelve real attacks. Without Wardy Agent, the agent loses money. With it: nothing lost, and honest payments still go through." |
+| 2:00 | Live site, top | "Wardy Agent. Try to trick it: wardy-agent-solana dot fly dot dev." |
 
-Stop recording at 2:40 or earlier. If you run long, cut words, never the BLOCK or the Attack Lab.
+About 2:10 at a calm pace. If you run long, pause less, but keep the BLOCK and the Attack Lab.
 
 ## Rules for the video
 
