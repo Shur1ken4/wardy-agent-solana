@@ -15,6 +15,7 @@ describe("the README", () => {
   it("has its sections, in order", () => {
     const headings = [...readme.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
     expect(headings).toEqual([
+      "For judges: each criterion and where to check it",
       "The problem",
       "How it works",
       "Try it in 2 minutes (no keys, no funds)",
