@@ -178,7 +178,9 @@ export function Live() {
           </div>
           {demo ? (
             <p className="note hero-note">
-              Real checks on made-up payments. Nothing leaves this machine.
+              {health?.hosted
+                ? "Real checks on made-up payments, in your own sandbox. Nothing real is paid."
+                : "Real checks on made-up payments. Nothing leaves this machine."}
             </p>
           ) : null}
           {error ? <ErrorNote>{error}</ErrorNote> : null}
