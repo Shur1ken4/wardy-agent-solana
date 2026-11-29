@@ -20,21 +20,21 @@ pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line 
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | Live site, top | "AI agents now pay for things on their own. And they can be tricked into paying a scammer. Crypto can't be refunded." |
-| 0:10 | Point at the headline | "Wardy Agent is a payment firewall for teams that let an AI agent spend USDC on Solana. The agent has no key. Every payment is checked first." |
-| 0:22 | Press **Play demo traffic**. Click the BLOCK row that says "starts and ends like" | "A supplier says: our wallet changed. The address looks the same, and the amount is normal, so a spending limit lets it through. Wardy Agent shows the difference, and blocks it." |
-| 0:45 | Close the panel. **Waiting for you** → **Review** → **Reject** | "Payment failed, pay again? It was already paid. Wardy Agent asks me. One tap: not paid twice." |
-| 1:00 | Press **Freeze**. Open **Attack Lab**, press **Run Attack Lab** | "Under attack? One tap freezes everything." |
-| 1:08 | Tab 2: the refused transaction in Solana Explorer. Point at the red "failed" and the error line | "And you don't have to just trust our server. The money sits in a Solana program. Here our own key tried to pay the same invoice twice: the program refused it, on chain." |
-| 1:30 | Tab 3: npm | "For developers, it's one install: Solana Agent Kit, x402, and MCP. On npm today." |
-| 1:40 | Tab 1: Attack Lab results, scroll slowly | "Twelve attacks modelled on real incidents. Without Wardy Agent, the agent pays. With it: nothing lost, and honest payments still go through." |
-| 2:00 | Live site, top | "It's free for one agent. Teams pay per protected agent, every month. Wardy Agent: try to trick it, at wardy-agent-solana dot fly dot dev." |
+| 0:00 | Live site, top | "AI agents can now spend money for you. But they're easy to trick. One fake bill, and the money is gone. With crypto, you can't get it back." |
+| 0:12 | Point at the headline | "Wardy Agent fixes that. Your agent can be tricked. Its wallet can't. The agent has no key to the money. It has to ask Wardy Agent, and Wardy Agent checks every payment first. Like a bank's fraud check, for AI agents on Solana." |
+| 0:30 | Press **Play demo traffic**. Click the BLOCK row that says "starts and ends like" | "Here a scammer sends a bill: 'we changed our address'. It looks the same at the start and the end. But the middle is different. Wardy Agent spots it, and says no." |
+| 0:50 | Close the panel. **Waiting for you** → **Review** → **Reject** | "This bill says: 'payment failed, pay again'. But we already paid it. So Wardy Agent asks me first. One tap: not paid twice." |
+| 1:05 | Press **Freeze**. Open **Attack Lab**, press **Run Attack Lab** | "If something looks wrong, one tap stops all payments." |
+| 1:12 | Tab 2: the refused transaction in Solana Explorer. Point at "failed" | "And you don't have to just trust us. The money is locked on Solana. Here even our own key tried to pay the same bill twice. Solana said no. Anyone can check." |
+| 1:32 | Tab 3: npm | "For developers, adding it takes one line." |
+| 1:42 | Tab 1: Attack Lab results, scroll slowly | "We tried twelve tricks that really happen. Without Wardy Agent, the agent got fooled and paid. With it, nothing was lost, and honest bills still got paid." |
+| 2:02 | Live site, top | "Your agent can be tricked. Its wallet can't. Free for one agent, teams pay monthly. Try to trick it yourself: wardy-agent-solana dot fly dot dev." |
 
 About 2:15 at a calm pace. If you run long, pause less, but keep the BLOCK, the refused transaction and the Attack Lab.
 
 **Tab 2** is a transaction the vault program refused on devnet. `npm run loop:devnet` prints its link under step 4
-("On chain: ..."); open it before recording. Until it exists, show the vault program's page and say "The money sits in a
-Solana program. Even our own key can't pay the same invoice twice, overspend, or pay a flagged payee."
+("On chain: ..."); open it before recording. Until it exists, show the vault program's page and say "The money is locked on
+Solana. Even our own key can't pay the same bill twice, or pay more than you allow."
 
 ## Rules for the video
 
