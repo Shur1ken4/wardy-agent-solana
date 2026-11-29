@@ -58,7 +58,7 @@ makes new ones any time (steps 4 to 6 print "On chain: ..."); step 5 is the same
 | Field | What to enter |
 |---|---|
 | Name | Wardy Agent |
-| One-liner | AI agents get tricked into paying scammers. Wardy Agent checks every payment before the money leaves. |
+| One-liner | A bodyguard for AI agent payments on Solana: the agent holds no key, so every bill must pass Wardy Agent's check, and a Solana program refuses repeats, overspending and flagged scammers, even from our own key. |
 | Contract address | `BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ` (devnet) |
 | Images | Screenshots: the BLOCK with the differing characters, the phone asking you, the Attack Lab totals |
 | Demo video | Your YouTube (unlisted) or Loom link |
