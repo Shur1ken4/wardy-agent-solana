@@ -19,7 +19,7 @@ if (mode === "testnet") {
 if (mode === "live") {
   console.log("Live mode moves real money, so the demo won't do that by itself.");
   console.log("To see everything with no risk, run: npm run demo -- --offline");
-  console.log("To pay with real transactions on Solana devnet (test money), see "On Solana devnet" in the README.");
+  console.log('To pay with real transactions on Solana devnet (test money), see "On Solana devnet" in the README.');
   process.exit(0);
 }
 
