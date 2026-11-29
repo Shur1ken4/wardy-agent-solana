@@ -10,7 +10,7 @@ export const MIN_AGE_DAYS = 14;
 
 /** Versions allowed in young, each with the reason. Remove an entry once its version is old enough. */
 export const EXCEPTIONS = {
-  // The live mainnet path was run with real funds against this exact release (docs/DECISIONS.md, 2026-11-05). An older
+  // The live mainnet path was run with real funds against this exact release (docs/near-reference/DECISIONS.md, 2026-11-05). An older
   // release isn't what was tested, and that path can only be tested again with real money.
   "@near-intents-agent-api/sdk": "0.7.3",
 };

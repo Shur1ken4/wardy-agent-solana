@@ -17,7 +17,7 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 function nearAiSettings() {
   const apiKey = process.env.NEAR_AI_CLOUD_API_KEY;
-  if (!apiKey) throw new Error("NEAR_AI_CLOUD_API_KEY is empty. See Step 1 of docs/SETUP_FOR_SHURIK.md.");
+  if (!apiKey) throw new Error("NEAR_AI_CLOUD_API_KEY is empty. Put it in .env (see .env.example).");
   return {
     apiKey,
     model: process.env.NEAR_AI_MODEL || "z-ai/glm-5.3-flash",

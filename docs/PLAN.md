@@ -10,7 +10,7 @@ Network flags on chain, dashboard, MCP, Attack Lab, README and CI. Next: see [FE
 | Fact | What it says |
 |---|---|
 | Event | Dev3pack Global Hackathon, "the largest Solana university hackathon", Nov 27-29 2026, online is fine |
-| Who | "built for student teams". Solo is allowed, max 4 per team. **Shurik: are you a student? See question 1** |
+| Who | "built for student teams". Solo is allowed, max 4 per team. **Aleksandr: are you a student? See question 1** |
 | Deadline | Sunday Nov 29 (exact UTC hour appears in the dashboard after acceptance). Editable until then |
 | Prizes | $10K+ Best App Overall on Solana; Seeker phones for Best Mobile App on Solana Mobile; Claude Pro for top 30 |
 | Submit | name, one-liner, **program address (devnet is fine)**, images, **video under 3 min (strict, real demo)**, repo, live link |
@@ -124,7 +124,7 @@ Dashboard = three screens: **Live** (a feed of verdicts, one line each), **Attac
 
 Should, only if all Must items work: Seeker app as a native APK, private invoice reading in a TEE, x402 paid check that earns.
 
-## Open questions for Shurik
+## Open questions for Aleksandr
 
 1. **Eligibility**: the site says it's "built for student teams". Are you a student (or teaming with one)?
 2. **Name**: the NEAR rules said nothing may be confused with your older Solana app "Wardy". On Solana that app already exists. Same brand on purpose ("Wardy Agent", tied to Wardy), or a new name?

@@ -19,7 +19,7 @@ if (mode === "testnet") {
 if (mode === "live") {
   console.log("Live mode moves real money, so the demo won't do that by itself.");
   console.log("To see everything with no risk, run: npm run demo -- --offline");
-  console.log("To make a real payment on purpose, follow Step 6 of docs/SETUP_FOR_SHURIK.md.");
+  console.log("To pay with real transactions on Solana devnet (test money), see "On Solana devnet" in the README.");
   process.exit(0);
 }
 

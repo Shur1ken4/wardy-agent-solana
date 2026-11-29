@@ -1,5 +1,5 @@
 // The owner's own wallet on the phone: the Seed Vault on a Seeker, or Phantom or Solflare on Android, through Mobile
-// Wallet Adapter. The registration follows Shurik's earlier Solana app, seeker-shield. Loaded only when the owner taps
+// Wallet Adapter. The registration follows Aleksandr's earlier Solana app, seeker-shield. Loaded only when the owner taps
 // Connect, so the dashboard never carries it. Every transaction is built here, and the wallet shows it before signing.
 import {
   appendTransactionMessageInstructions,

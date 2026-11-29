@@ -104,7 +104,7 @@ const pay: PayTool = async (request: PayArgs) => {
 
 try {
   if (args.includes("--llm")) {
-    const apiKey = process.env.NEAR_AI_CLOUD_API_KEY ?? fail("--llm needs NEAR_AI_CLOUD_API_KEY. See Step 1 of docs/SETUP_FOR_SHURIK.md.");
+    const apiKey = process.env.NEAR_AI_CLOUD_API_KEY ?? fail("--llm needs NEAR_AI_CLOUD_API_KEY. Put it in .env (see .env.example).");
     await runLlmAgent(
       scenario,
       pay,

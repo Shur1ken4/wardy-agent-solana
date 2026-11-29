@@ -8,7 +8,7 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 const apiKey = process.env.NEAR_AI_CLOUD_API_KEY;
 if (!apiKey) {
-  console.error("NEAR_AI_CLOUD_API_KEY is empty. See Step 1 of docs/SETUP_FOR_SHURIK.md.");
+  console.error("NEAR_AI_CLOUD_API_KEY is empty. Put it in .env (see .env.example).");
   process.exit(1);
 }
 

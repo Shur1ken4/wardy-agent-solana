@@ -211,7 +211,7 @@ Built **before** (for NEAR HACKATHON, Nov 2026, our own project): the TypeScript
 verdicts, audit log, Attack Lab, API, MCP server and dashboard. The first commit of this repo imports that code
 unchanged, so the difference is visible in git.
 
-Also built **before**, for Solana Mobile's CLOCK IN hackathon (Oct 2026), Shurik's own app
+Also built **before**, for Solana Mobile's CLOCK IN hackathon (Oct 2026), Aleksandr's own app
 [seeker-shield](https://github.com/Shur1ken4/seeker-shield): the Wardy mascot and the Mobile Wallet Adapter setup on the
 phone are copied from it, and the Seeker APK is packaged the same way. That repo is unchanged.
 

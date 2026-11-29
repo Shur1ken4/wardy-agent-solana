@@ -1,4 +1,4 @@
-// Wardy, the shield who lives on the owner's phone. Copied from Shurik's earlier Solana app, seeker-shield (Oct 2026),
+// Wardy, the shield who lives on the owner's phone. Copied from Aleksandr's earlier Solana app, seeker-shield (Oct 2026),
 // trimmed to the moods this app uses. His mood is the vault's state at a glance, never decoration.
 import { useId } from "react";
 

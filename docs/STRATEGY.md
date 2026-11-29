@@ -83,7 +83,7 @@ Wardy Agent as their "who and why" check.
 
 **Not now:** consumers (that's the Wardy Seeker app's job), and x402 sellers.
 
-**Outreach idea (Shurik's):** for each prospect, a small demo made for them: their agent, their APIs, a fake bill aimed
+**Outreach idea (Aleksandr's):** for each prospect, a small demo made for them: their agent, their APIs, a fake bill aimed
 at their own supplier being stopped. The x402 demo seller makes these cheap: swap in their API's name and price.
 
 ## 5. How it makes money
@@ -114,5 +114,5 @@ Prices to test in interviews, not to announce yet.
 **Build, before Nov 29:** public server; Seeker app on a phone; then the Incident button (freeze, trace, evidence pack)
 and the reviewable Policy page. Watchtower if time allows.
 
-**Shurik:** 10 builder interviews ("how do you stop your agent overspending today? what happened when it went
+**Aleksandr:** 10 builder interviews ("how do you stop your agent overspending today? what happened when it went
 wrong?"); apply to the Builder Program after the hackathon with the demo.
