@@ -9,8 +9,7 @@ pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line 
 1. Close other windows and turn on Do Not Disturb (so no notifications appear).
 2. Chrome, one window about 1440 wide, these tabs in order:
    1. <https://wardy-agent-solana.fly.dev> (open it fresh, so you get a new sandbox)
-   2. The refused transaction from `npm run loop:devnet` (see below), or the vault program:
-      <https://explorer.solana.com/address/BmeXNgpaPmGo1F1XCnQuAByXFc2NGuvd3KsjWzyjg1BZ?cluster=devnet>
+   2. The refused transaction (link below, under the shots)
    3. <https://www.npmjs.com/package/@wardy-agent/agent-kit>
 3. Record with **Shift + Command + 5**, choose "Record Selected Portion" around the Chrome window, and pick your
    microphone under Options.
@@ -25,16 +24,18 @@ pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line 
 | 0:48 | Press **Play demo traffic**. Click the BLOCK row that says "starts and ends like" | "Here a scammer sends a bill: 'we changed our address'. It looks the same at the start and the end. But the middle is different. Wardy Agent spots it, and says no." |
 | 1:08 | Close the panel. **Waiting for you** → **Review** → **Reject** | "This bill says: 'payment failed, pay again'. But we already paid it. So Wardy Agent asks me first. One tap: not paid twice." |
 | 1:23 | Press **Freeze**. Open **Attack Lab**, press **Run Attack Lab** | "If something looks wrong, one tap stops all payments." |
-| 1:30 | Tab 2: the refused transaction in Solana Explorer. Point at "failed" | "And you don't have to just trust us. The money is locked on Solana. Here even our own key tried to pay the same bill twice. Solana said no. Anyone can check." |
+| 1:30 | Tab 2: the refused transaction in Solana Explorer. Point at "Error", then scroll to the log line "This payee is flagged in the Wardy Network" | "And you don't have to just trust us. The money is locked on Solana. Here our own key tried to pay that same scammer anyway. Solana itself said no: this payee is flagged. Anyone can check." |
 | 1:50 | Tab 3: npm | "For developers, adding it takes one line." |
 | 2:00 | Tab 1: Attack Lab results, scroll slowly | "We tried twelve tricks that really happen. Without Wardy Agent, the agent got fooled and paid. With it, nothing was lost, and honest bills still got paid." |
 | 2:20 | Live site, top | "Wardy Agent: a bodyguard between your AI agent and your wallet. Free for one agent, teams pay monthly. Try to trick it yourself: wardy-agent-solana dot fly dot dev." |
 
 About 2:35 at a calm pace. If you run long, pause less, but keep the BLOCK, the refused transaction and the Attack Lab.
 
-**Tab 2** is a transaction the vault program refused on devnet. `npm run loop:devnet` prints its link under step 4
-("On chain: ..."); open it before recording. Until it exists, show the vault program's page and say "The money is locked on
-Solana. Even our own key can't pay the same bill twice, or pay more than you allow."
+**Tab 2** is a real transaction the vault program refused on devnet (Nov 29, 2026): Wardy Agent's own key tried to pay
+a flagged scammer, skipping every check, and the program said no. Nothing moved.
+<https://explorer.solana.com/tx/3NxWVnvr91BiWp7ZSEHRZWqUXvJJoJPqp3hXxeZrZG64pSi8UJNfCnzyzgEmTBftLkywLSZRRueNZg26DdoWS2e7?cluster=devnet>
+The log line near the bottom reads "Error Message: This payee is flagged in the Wardy Network." `npm run loop:devnet`
+makes new ones any time (steps 4 to 6 print "On chain: ..."); step 5 is the same for an amount over the owner's cap.
 
 ## Rules for the video
 
