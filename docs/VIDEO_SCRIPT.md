@@ -23,7 +23,7 @@ pitch: what it is in the first 15 seconds, one problem, a demo, proof, one line 
 | 0:04 | Animation: agents paying through Pay.sh | "Agents already pay for services on their own, with Pay.sh on Solana." |
 | 0:12 | Animation: the counter | "Last year, crypto scams took at least fourteen billion dollars. And with crypto, there's no refund." |
 | 0:22 | Animation: a hidden message, money leaving | "One hidden message made an AI agent send away about a hundred and sixty thousand dollars. The agent couldn't tell it was a trick." |
-| 0:32 | You, on camera | "I'm Shurik. I worked on Safeguard, a secure multisig wallet. Then I built Wardy, a security guard for wallets on Solana's Seeker phone." |
+| 0:32 | You, on camera | "I'm Shurik. I worked on Safeguard, a secure multisig wallet. Then I built the first Wardy, a wallet security scanner for Solana's Seeker phone." |
 | 0:43 | Animation: agent, bodyguard, wallet | "Now I built Wardy Agent: your AI agent's bodyguard. It stands between your agent and your wallet." |
 | 0:54 | Animation: no key on the agent | "The agent has no key. To pay, it must ask Wardy Agent. Wardy Agent checks who is really being paid, and if the bill is a repeat or a trick." |
 | 1:05 | Live site: Play demo traffic, then the BLOCK row | "A scammer sends a bill: we changed our address. It looks the same. But the middle is different. Wardy Agent says no." |
