@@ -71,8 +71,30 @@ function retryingTransport(url: string, attempts = 5) {
 
 export interface SolanaConnection {
   rpc: ReturnType<typeof createSolanaRpcFromTransport>;
-  /** Returns the signature. Throws NotSentError when nothing could have landed; any other error may have. */
-  send(payer: KeyPairSigner, instructions: Instruction[]): Promise<string>;
+  /**
+   * Returns the signature. Throws NotSentError when nothing could have landed, LandedRefusal when the program refused it
+   * on chain, and any other error when it may have landed.
+   */
+  send(payer: KeyPairSigner, instructions: Instruction[], options?: SendOptions): Promise<string>;
+}
+
+export interface SendOptions {
+  /**
+   * Skip the RPC's simulation, so a refused transaction lands on chain as a failed one anyone can open in an explorer.
+   * It still moves nothing: a failed transaction is rolled back, and only the fee is paid. For the devnet demo.
+   */
+  landRefusals?: boolean;
+}
+
+/** The program refused the transaction on chain. Nothing moved; the failed transaction is public. */
+export class LandedRefusal extends Error {
+  constructor(
+    readonly signature: string,
+    readonly logs: string[],
+  ) {
+    super("The program refused the transaction on chain.");
+    this.name = "LandedRefusal";
+  }
 }
 
 export function connect(rpcUrl: string, wsUrl = wsUrlFor(rpcUrl)): SolanaConnection {
@@ -81,7 +103,7 @@ export function connect(rpcUrl: string, wsUrl = wsUrlFor(rpcUrl)): SolanaConnect
   const sendAndConfirm = sendAndConfirmTransactionFactory({ rpc, rpcSubscriptions } as Parameters<typeof sendAndConfirmTransactionFactory>[0]);
   return {
     rpc,
-    async send(payer, instructions) {
+    async send(payer, instructions, options = {}) {
       let signed;
       try {
         const { value: blockhash } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
@@ -96,8 +118,17 @@ export function connect(rpcUrl: string, wsUrl = wsUrlFor(rpcUrl)): SolanaConnect
         throw new NotSentError(`Couldn't prepare the transaction: ${(error as Error).message}`, "not_prepared");
       }
       try {
-        await sendAndConfirm(signed as Parameters<typeof sendAndConfirm>[0], { commitment: "confirmed" });
+        await sendAndConfirm(signed as Parameters<typeof sendAndConfirm>[0], { commitment: "confirmed", ...(options.landRefusals ? { skipPreflight: true } : {}) });
       } catch (error) {
+        if (options.landRefusals && !isRateLimited(error)) {
+          // It may have landed as a failed transaction. Ask the chain, and keep its logs for the error name.
+          const signature = getSignatureFromTransaction(signed);
+          const landed = await rpc
+            .getTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0, encoding: "json" })
+            .send()
+            .catch(() => null);
+          if (landed?.meta?.err) throw new LandedRefusal(signature, [...(landed.meta.logMessages ?? [])]);
+        }
         // The RPC simulated it first and it failed: it was never broadcast. Keep the logs for the error name.
         if (isSolanaError(error, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE)) {
           throw Object.assign(new NotSentError("The transaction failed its simulation, so it was never sent.", "preflight_failed"), { cause: error });

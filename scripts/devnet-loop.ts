@@ -110,12 +110,14 @@ const guardOnly = new SolanaVaultCustody({
   guard: await signerFromJson(JSON.stringify(setup.guardKey)),
   owner: setup.owner,
   checkFlagFirst: false, // So step 6 shows the program refusing, not this client.
+  landRefusals: true, // Each refusal lands on chain as a public failed transaction: open the link, read the program's error.
 });
+const link = (result: { reference?: string }) => (result.reference ? `\n  On chain: ${result.reference}` : "");
 const again = await guardOnly.transfer({ to: supplier, asset: USDC_ASSET, amount: "1.5", memo: "skip-checks", idempotencyKey: randomUUID(), invoiceId: "INV-2" });
-console.log(`\n4. The guard key pays invoice 2 again, skipping every check\n  Vault program: ${again.status}, ${again.failureCode ?? ""}`);
+console.log(`\n4. The guard key pays invoice 2 again, skipping every check\n  Vault program: ${again.status}, ${again.failureCode ?? ""}${link(again)}`);
 const drain = await guardOnly.transfer({ to: supplier, asset: USDC_ASSET, amount: "6", memo: "skip-checks", idempotencyKey: randomUUID() });
-console.log(`\n5. The guard key tries 6 dollars at once, over the owner's cap of 5\n  Vault program: ${drain.status}, ${drain.failureCode ?? ""}`);
+console.log(`\n5. The guard key tries 6 dollars at once, over the owner's cap of 5\n  Vault program: ${drain.status}, ${drain.failureCode ?? ""}${link(drain)}`);
 const toScam = await guardOnly.transfer({ to: scam, asset: USDC_ASSET, amount: "1", memo: "skip-checks", idempotencyKey: randomUUID() });
-console.log(`\n6. The guard key pays the flagged scammer 1 dollar, skipping every check\n  Vault program: ${toScam.status}, ${toScam.failureCode ?? ""}`);
+console.log(`\n6. The guard key pays the flagged scammer 1 dollar, skipping every check\n  Vault program: ${toScam.status}, ${toScam.failureCode ?? ""}${link(toScam)}`);
 
 console.log(`\nVault now holds ${await guardOnly.balanceUsd()} demo dollars.`);

@@ -6,7 +6,7 @@ import { type Address, address, type KeyPairSigner } from "@solana/kit";
 import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstruction, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
 import { type CustodyProvider, type CustodyResult, type CustodyTransfer, invoiceKey, isValidSolanaAddress, mintOf } from "@wardy-agent/core";
 import { toAtomic } from "../amount.js";
-import { type Cluster, connect, explorerTx, NotSentError, programErrorName, type SolanaConnection } from "../solana/client.js";
+import { type Cluster, connect, explorerTx, LandedRefusal, NotSentError, programErrorName, type SolanaConnection } from "../solana/client.js";
 import { readFlag } from "../solana/network.js";
 import { fetchMaybeReceipt, fetchMaybeVault, findFlagPda, findReceiptPda, findVaultPda, getPayInstructionAsync } from "../solana/vault/index.js";
 
@@ -20,6 +20,11 @@ export interface SolanaVaultOptions {
   connection?: SolanaConnection;
   /** Off only to show the program refusing on its own, as the devnet loop does. */
   checkFlagFirst?: boolean;
+  /**
+   * Devnet demo only: send even what the program will refuse (a repeated invoice, an amount over the cap), so the
+   * refusal lands on chain as a public failed transaction. Nothing moves; the guard pays the fee.
+   */
+  landRefusals?: boolean;
 }
 
 const sha256 = (text: string) => new Uint8Array(createHash("sha256").update(text).digest());
@@ -77,7 +82,7 @@ export class SolanaVaultCustody implements CustodyProvider {
       if (sameBytes(new Uint8Array(existing.data.verdictHash), requestHash)) {
         return { status: "executed", provider: this.name, reference: receipt };
       }
-      return failed("invoice_already_paid");
+      if (!this.options.landRefusals) return failed("invoice_already_paid");
     }
 
     // The program would refuse anyway; asking first gives the owner a plain reason instead of a failed transaction.
@@ -111,11 +116,15 @@ export class SolanaVaultCustody implements CustodyProvider {
     ];
 
     try {
-      const signature = await this.connection.send(this.options.guard, instructions);
+      const signature = await this.connection.send(this.options.guard, instructions, { landRefusals: this.options.landRefusals === true });
       return { status: "executed", provider: this.name, txHash: signature, reference: explorerTx(signature, this.options.cluster) };
     } catch (error) {
       // A program error means the whole transaction was rolled back: provably nothing moved.
       const name = programErrorName(error);
+      if (error instanceof LandedRefusal) {
+        const code = name === "AlreadyInUse" ? "invoice_already_paid" : name ? `vault_${name}` : "vault_refused";
+        return { status: "failed", provider: this.name, failureCode: code, txHash: error.signature, reference: explorerTx(error.signature, this.options.cluster) };
+      }
       if (name) return failed(name === "AlreadyInUse" ? "invoice_already_paid" : `vault_${name}`);
       if (error instanceof NotSentError) return failed(error.reason);
       // Anything else (a timeout, a dropped connection) may have landed. Never call that a failure.
