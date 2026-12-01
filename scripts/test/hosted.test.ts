@@ -58,6 +58,17 @@ describe("sandboxes", () => {
     expect((await app.inject({ method: "GET", url: `/v1/verdicts/${paid.verdictId}`, headers: as(one.ownerToken) })).statusCode).toBe(404);
   });
 
+  it("keep their incident packs apart: one visitor never reads another's", async () => {
+    const { app, sandbox, as, pay } = await server();
+    const one = await sandbox();
+    const two = await sandbox();
+    await pay(one.agentToken);
+    const made = await app.inject({ method: "POST", url: "/v1/incident", headers: as(one.ownerToken), payload: {} });
+    expect(made.statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/v1/incident", headers: as(one.ownerToken) })).json().pack).not.toBeNull();
+    expect((await app.inject({ method: "GET", url: "/v1/incident", headers: as(two.ownerToken) })).json().pack).toBeNull();
+  });
+
   it("can't be opened with another visitor's agent token, or none", async () => {
     const { app, sandbox, as } = await server();
     const one = await sandbox();

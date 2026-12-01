@@ -441,21 +441,23 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return { raised, alerts: options.watchtower?.list(50) ?? [] };
   });
 
-  // The Incident button. Freezes first, then gathers the evidence. The owner's credential only.
-  let lastIncident: IncidentPack | null = null;
+  // The Incident button. Freezes first, then gathers the evidence. The owner's credential only, and each owner keeps
+  // their own last pack, so on a hosted server one visitor never reads another's.
+  const lastIncident = new Map<string, IncidentPack>();
   app.post("/v1/incident", { config: { rateLimit: { max: 6, timeWindow: "1 minute" } } }, async (request) => {
-    const { service } = ownerOf(request);
+    const { service, key } = ownerOf(request);
     const { hours } = IncidentBody.parse(request.body ?? {});
-    lastIncident = await runIncident(
+    const pack = await runIncident(
       { service, ...(options.chainFreeze ? { chainFreeze: options.chainFreeze } : {}), ...(options.trace ? { trace: options.trace } : {}), ...(options.vault ? { vault: options.vault } : {}) },
       hours,
     );
-    return lastIncident;
+    lastIncident.set(key, pack);
+    return pack;
   });
 
   app.get("/v1/incident", async (request) => {
-    ownerOf(request);
-    return { pack: lastIncident };
+    const { key } = ownerOf(request);
+    return { pack: lastIncident.get(key) ?? null };
   });
 
   app.get("/v1/vault", async (request) => {
