@@ -44,7 +44,7 @@ import {
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
-import { findVaultPda } from "../pdas/index.js";
+import { findLockPda, findVaultPda } from "../pdas/index.js";
 import { WARDY_VAULT_PROGRAM_ADDRESS } from "../programs/index.js";
 
 export const WITHDRAW_DISCRIMINATOR: ReadonlyUint8Array = new Uint8Array([
@@ -62,6 +62,7 @@ export type WithdrawInstruction<
   TAccountMint extends string | AccountMeta<string> = string,
   TAccountVaultToken extends string | AccountMeta<string> = string,
   TAccountOwnerToken extends string | AccountMeta<string> = string,
+  TAccountLock extends string | AccountMeta<string> = string,
   TAccountTokenProgram extends string | AccountMeta<string> =
     "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
   TRemainingAccounts extends readonly AccountMeta<string>[] = [],
@@ -85,6 +86,9 @@ export type WithdrawInstruction<
       TAccountOwnerToken extends string
         ? WritableAccount<TAccountOwnerToken>
         : TAccountOwnerToken,
+      TAccountLock extends string
+        ? ReadonlyAccount<TAccountLock>
+        : TAccountLock,
       TAccountTokenProgram extends string
         ? ReadonlyAccount<TAccountTokenProgram>
         : TAccountTokenProgram,
@@ -132,6 +136,7 @@ export type WithdrawAsyncInput<
   TAccountMint extends InstructionAccountInput = InstructionAccountInput,
   TAccountVaultToken extends InstructionAccountInput = InstructionAccountInput,
   TAccountOwnerToken extends InstructionAccountInput = InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput = InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput =
     InstructionAccountInput,
 > = {
@@ -139,7 +144,9 @@ export type WithdrawAsyncInput<
   vault?: TAccountVault;
   mint: TAccountMint;
   vaultToken?: TAccountVaultToken;
+  /** The owner's own token account, or after the lock, the recovery wallet's. Checked in `withdraw`. */
   ownerToken: TAccountOwnerToken;
+  lock?: TAccountLock;
   tokenProgram?: TAccountTokenProgram;
   amount: WithdrawInstructionDataArgs["amount"];
 };
@@ -150,6 +157,7 @@ export async function getWithdrawInstructionAsync<
   TAccountMint extends InstructionAccountInput,
   TAccountVaultToken extends InstructionAccountInput,
   TAccountOwnerToken extends InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput,
   TProgramAddress extends Address = typeof WARDY_VAULT_PROGRAM_ADDRESS,
 >(
@@ -159,6 +167,7 @@ export async function getWithdrawInstructionAsync<
     TAccountMint,
     TAccountVaultToken,
     TAccountOwnerToken,
+    TAccountLock,
     TAccountTokenProgram
   >,
   config?: {
@@ -186,6 +195,10 @@ export async function getWithdrawInstructionAsync<
     ResolvedInstructionAccountMeta<
       TAccountOwnerToken,
       InstructionAccountInputAddress<TAccountOwnerToken>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountLock,
+      InstructionAccountInputAddress<TAccountLock>
     >,
     ResolvedInstructionAccountMeta<
       TAccountTokenProgram,
@@ -219,6 +232,7 @@ export async function getWithdrawInstructionAsync<
       isSigner: false,
       isWritable: true,
     },
+    lock: { value: input.lock ?? null, isSigner: false, isWritable: false },
     tokenProgram: {
       value: input.tokenProgram ?? null,
       isSigner: false,
@@ -272,6 +286,17 @@ export async function getWithdrawInstructionAsync<
       ],
     });
   }
+  if (!accounts.lock.value) {
+    accounts.lock.value = await findLockPda(
+      {
+        vault: getAddressFromResolvedInstructionAccount(
+          "vault",
+          accounts.vault.value,
+        ),
+      },
+      { programAddress },
+    );
+  }
 
   return Object.freeze({
     accounts: [
@@ -280,6 +305,7 @@ export async function getWithdrawInstructionAsync<
       getAccountMeta("mint", accounts.mint),
       getAccountMeta("vaultToken", accounts.vaultToken),
       getAccountMeta("ownerToken", accounts.ownerToken),
+      getAccountMeta("lock", accounts.lock),
       getAccountMeta("tokenProgram", accounts.tokenProgram),
     ],
     data: getWithdrawInstructionDataEncoder().encode(
@@ -309,6 +335,10 @@ export async function getWithdrawInstructionAsync<
       InstructionAccountInputAddress<TAccountOwnerToken>
     >,
     ResolvedInstructionAccountMeta<
+      TAccountLock,
+      InstructionAccountInputAddress<TAccountLock>
+    >,
+    ResolvedInstructionAccountMeta<
       TAccountTokenProgram,
       InstructionAccountInputAddress<TAccountTokenProgram>
     >
@@ -321,6 +351,7 @@ export type WithdrawInput<
   TAccountMint extends InstructionAccountInput = InstructionAccountInput,
   TAccountVaultToken extends InstructionAccountInput = InstructionAccountInput,
   TAccountOwnerToken extends InstructionAccountInput = InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput = InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput =
     InstructionAccountInput,
 > = {
@@ -328,7 +359,9 @@ export type WithdrawInput<
   vault: TAccountVault;
   mint: TAccountMint;
   vaultToken: TAccountVaultToken;
+  /** The owner's own token account, or after the lock, the recovery wallet's. Checked in `withdraw`. */
   ownerToken: TAccountOwnerToken;
+  lock: TAccountLock;
   tokenProgram?: TAccountTokenProgram;
   amount: WithdrawInstructionDataArgs["amount"];
 };
@@ -339,6 +372,7 @@ export function getWithdrawInstruction<
   TAccountMint extends InstructionAccountInput,
   TAccountVaultToken extends InstructionAccountInput,
   TAccountOwnerToken extends InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput,
   TProgramAddress extends Address = typeof WARDY_VAULT_PROGRAM_ADDRESS,
 >(
@@ -348,6 +382,7 @@ export function getWithdrawInstruction<
     TAccountMint,
     TAccountVaultToken,
     TAccountOwnerToken,
+    TAccountLock,
     TAccountTokenProgram
   >,
   config?: {
@@ -374,6 +409,10 @@ export function getWithdrawInstruction<
   ResolvedInstructionAccountMeta<
     TAccountOwnerToken,
     InstructionAccountInputAddress<TAccountOwnerToken>
+  >,
+  ResolvedInstructionAccountMeta<
+    TAccountLock,
+    InstructionAccountInputAddress<TAccountLock>
   >,
   ResolvedInstructionAccountMeta<
     TAccountTokenProgram,
@@ -406,6 +445,7 @@ export function getWithdrawInstruction<
       isSigner: false,
       isWritable: true,
     },
+    lock: { value: input.lock ?? null, isSigner: false, isWritable: false },
     tokenProgram: {
       value: input.tokenProgram ?? null,
       isSigner: false,
@@ -433,6 +473,7 @@ export function getWithdrawInstruction<
       getAccountMeta("mint", accounts.mint),
       getAccountMeta("vaultToken", accounts.vaultToken),
       getAccountMeta("ownerToken", accounts.ownerToken),
+      getAccountMeta("lock", accounts.lock),
       getAccountMeta("tokenProgram", accounts.tokenProgram),
     ],
     data: getWithdrawInstructionDataEncoder().encode(
@@ -462,6 +503,10 @@ export function getWithdrawInstruction<
       InstructionAccountInputAddress<TAccountOwnerToken>
     >,
     ResolvedInstructionAccountMeta<
+      TAccountLock,
+      InstructionAccountInputAddress<TAccountLock>
+    >,
+    ResolvedInstructionAccountMeta<
       TAccountTokenProgram,
       InstructionAccountInputAddress<TAccountTokenProgram>
     >
@@ -478,8 +523,10 @@ export type ParsedWithdrawInstruction<
     vault: TAccountMetas[1];
     mint: TAccountMetas[2];
     vaultToken: TAccountMetas[3];
+    /** The owner's own token account, or after the lock, the recovery wallet's. Checked in `withdraw`. */
     ownerToken: TAccountMetas[4];
-    tokenProgram: TAccountMetas[5];
+    lock: TAccountMetas[5];
+    tokenProgram: TAccountMetas[6];
   };
   data: WithdrawInstructionData;
 };
@@ -492,12 +539,12 @@ export function parseWithdrawInstruction<
     InstructionWithAccounts<TAccountMetas> &
     InstructionWithData<ReadonlyUint8Array>,
 ): ParsedWithdrawInstruction<TProgram, TAccountMetas> {
-  if (instruction.accounts.length < 6) {
+  if (instruction.accounts.length < 7) {
     throw new SolanaError(
       SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS,
       {
         actualAccountMetas: instruction.accounts.length,
-        expectedAccountMetas: 6,
+        expectedAccountMetas: 7,
       },
     );
   }
@@ -515,6 +562,7 @@ export function parseWithdrawInstruction<
       mint: getNextAccount(),
       vaultToken: getNextAccount(),
       ownerToken: getNextAccount(),
+      lock: getNextAccount(),
       tokenProgram: getNextAccount(),
     },
     data: getWithdrawInstructionDataDecoder().decode(instruction.data),

@@ -31,6 +31,7 @@ import {
   type Instruction,
   type InstructionWithAccounts,
   type InstructionWithData,
+  type ReadonlyAccount,
   type ReadonlySignerAccount,
   type ReadonlyUint8Array,
   type WritableAccount,
@@ -44,7 +45,7 @@ import {
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
-import { findVaultPda } from "../pdas/index.js";
+import { findLockPda, findVaultPda } from "../pdas/index.js";
 import { WARDY_VAULT_PROGRAM_ADDRESS } from "../programs/index.js";
 
 export const SET_POLICY_DISCRIMINATOR: ReadonlyUint8Array = new Uint8Array([
@@ -59,6 +60,7 @@ export type SetPolicyInstruction<
   TProgram extends string = typeof WARDY_VAULT_PROGRAM_ADDRESS,
   TAccountOwner extends string | AccountMeta<string> = string,
   TAccountVault extends string | AccountMeta<string> = string,
+  TAccountLock extends string | AccountMeta<string> = string,
   TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
   InstructionWithData<ReadonlyUint8Array> &
@@ -71,6 +73,9 @@ export type SetPolicyInstruction<
       TAccountVault extends string
         ? WritableAccount<TAccountVault>
         : TAccountVault,
+      TAccountLock extends string
+        ? ReadonlyAccount<TAccountLock>
+        : TAccountLock,
       ...TRemainingAccounts,
     ]
   >;
@@ -122,9 +127,11 @@ export function getSetPolicyInstructionDataCodec(): FixedSizeCodec<
 export type SetPolicyAsyncInput<
   TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
   TAccountVault extends InstructionAccountInput = InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput = InstructionAccountInput,
 > = {
   owner: TAccountOwner;
   vault?: TAccountVault;
+  lock?: TAccountLock;
   guard: SetPolicyInstructionDataArgs["guard"];
   perPaymentCap: SetPolicyInstructionDataArgs["perPaymentCap"];
   dailyCap: SetPolicyInstructionDataArgs["dailyCap"];
@@ -133,9 +140,10 @@ export type SetPolicyAsyncInput<
 export async function getSetPolicyInstructionAsync<
   TAccountOwner extends InstructionSignerInput,
   TAccountVault extends InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput,
   TProgramAddress extends Address = typeof WARDY_VAULT_PROGRAM_ADDRESS,
 >(
-  input: SetPolicyAsyncInput<TAccountOwner, TAccountVault>,
+  input: SetPolicyAsyncInput<TAccountOwner, TAccountVault, TAccountLock>,
   config?: {
     programAddress?: TProgramAddress | { readonly address: TProgramAddress };
   },
@@ -149,6 +157,10 @@ export async function getSetPolicyInstructionAsync<
     ResolvedInstructionAccountMeta<
       TAccountVault,
       InstructionAccountInputAddress<TAccountVault>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountLock,
+      InstructionAccountInputAddress<TAccountLock>
     >
   >
 > {
@@ -167,6 +179,7 @@ export async function getSetPolicyInstructionAsync<
   const originalAccounts = {
     owner: { value: input.owner ?? null, isSigner: true, isWritable: false },
     vault: { value: input.vault ?? null, isSigner: false, isWritable: true },
+    lock: { value: input.lock ?? null, isSigner: false, isWritable: false },
   };
   const accounts = originalAccounts as Record<
     keyof typeof originalAccounts,
@@ -188,11 +201,23 @@ export async function getSetPolicyInstructionAsync<
       { programAddress },
     );
   }
+  if (!accounts.lock.value) {
+    accounts.lock.value = await findLockPda(
+      {
+        vault: getAddressFromResolvedInstructionAccount(
+          "vault",
+          accounts.vault.value,
+        ),
+      },
+      { programAddress },
+    );
+  }
 
   return Object.freeze({
     accounts: [
       getAccountMeta("owner", accounts.owner),
       getAccountMeta("vault", accounts.vault),
+      getAccountMeta("lock", accounts.lock),
     ],
     data: getSetPolicyInstructionDataEncoder().encode(
       args as SetPolicyInstructionDataArgs,
@@ -207,6 +232,10 @@ export async function getSetPolicyInstructionAsync<
     ResolvedInstructionAccountMeta<
       TAccountVault,
       InstructionAccountInputAddress<TAccountVault>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountLock,
+      InstructionAccountInputAddress<TAccountLock>
     >
   >);
 }
@@ -214,9 +243,11 @@ export async function getSetPolicyInstructionAsync<
 export type SetPolicyInput<
   TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
   TAccountVault extends InstructionAccountInput = InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput = InstructionAccountInput,
 > = {
   owner: TAccountOwner;
   vault: TAccountVault;
+  lock: TAccountLock;
   guard: SetPolicyInstructionDataArgs["guard"];
   perPaymentCap: SetPolicyInstructionDataArgs["perPaymentCap"];
   dailyCap: SetPolicyInstructionDataArgs["dailyCap"];
@@ -225,9 +256,10 @@ export type SetPolicyInput<
 export function getSetPolicyInstruction<
   TAccountOwner extends InstructionSignerInput,
   TAccountVault extends InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput,
   TProgramAddress extends Address = typeof WARDY_VAULT_PROGRAM_ADDRESS,
 >(
-  input: SetPolicyInput<TAccountOwner, TAccountVault>,
+  input: SetPolicyInput<TAccountOwner, TAccountVault, TAccountLock>,
   config?: {
     programAddress?: TProgramAddress | { readonly address: TProgramAddress };
   },
@@ -240,6 +272,10 @@ export function getSetPolicyInstruction<
   ResolvedInstructionAccountMeta<
     TAccountVault,
     InstructionAccountInputAddress<TAccountVault>
+  >,
+  ResolvedInstructionAccountMeta<
+    TAccountLock,
+    InstructionAccountInputAddress<TAccountLock>
   >
 > {
   // Program address.
@@ -257,6 +293,7 @@ export function getSetPolicyInstruction<
   const originalAccounts = {
     owner: { value: input.owner ?? null, isSigner: true, isWritable: false },
     vault: { value: input.vault ?? null, isSigner: false, isWritable: true },
+    lock: { value: input.lock ?? null, isSigner: false, isWritable: false },
   };
   const accounts = originalAccounts as Record<
     keyof typeof originalAccounts,
@@ -270,6 +307,7 @@ export function getSetPolicyInstruction<
     accounts: [
       getAccountMeta("owner", accounts.owner),
       getAccountMeta("vault", accounts.vault),
+      getAccountMeta("lock", accounts.lock),
     ],
     data: getSetPolicyInstructionDataEncoder().encode(
       args as SetPolicyInstructionDataArgs,
@@ -284,6 +322,10 @@ export function getSetPolicyInstruction<
     ResolvedInstructionAccountMeta<
       TAccountVault,
       InstructionAccountInputAddress<TAccountVault>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountLock,
+      InstructionAccountInputAddress<TAccountLock>
     >
   >);
 }
@@ -296,6 +338,7 @@ export type ParsedSetPolicyInstruction<
   accounts: {
     owner: TAccountMetas[0];
     vault: TAccountMetas[1];
+    lock: TAccountMetas[2];
   };
   data: SetPolicyInstructionData;
 };
@@ -308,12 +351,12 @@ export function parseSetPolicyInstruction<
     InstructionWithAccounts<TAccountMetas> &
     InstructionWithData<ReadonlyUint8Array>,
 ): ParsedSetPolicyInstruction<TProgram, TAccountMetas> {
-  if (instruction.accounts.length < 2) {
+  if (instruction.accounts.length < 3) {
     throw new SolanaError(
       SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS,
       {
         actualAccountMetas: instruction.accounts.length,
-        expectedAccountMetas: 2,
+        expectedAccountMetas: 3,
       },
     );
   }
@@ -325,7 +368,11 @@ export function parseSetPolicyInstruction<
   };
   return {
     programAddress: instruction.programAddress,
-    accounts: { owner: getNextAccount(), vault: getNextAccount() },
+    accounts: {
+      owner: getNextAccount(),
+      vault: getNextAccount(),
+      lock: getNextAccount(),
+    },
     data: getSetPolicyInstructionDataDecoder().decode(instruction.data),
   };
 }

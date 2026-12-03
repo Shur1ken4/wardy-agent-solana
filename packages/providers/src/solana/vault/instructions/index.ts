@@ -10,6 +10,7 @@ export * from "./flagPayee.js";
 export * from "./freeze.js";
 export * from "./initRoot.js";
 export * from "./initVault.js";
+export * from "./lockPolicy.js";
 export * from "./ownerPay.js";
 export * from "./pay.js";
 export * from "./revokeFlag.js";

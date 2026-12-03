@@ -9,6 +9,10 @@
 //! - and the vault isn't frozen.
 //!
 //! The owner can always freeze, withdraw, and pay a held payment themselves.
+//!
+//! `lock_policy` is one-way. After it nobody, the owner included, can loosen the vault: caps can only go down, the
+//! guard can't change, the owner's own payments obey the caps, and money can only be withdrawn to the cold recovery
+//! wallet named at lock time. So a stolen owner key can't drain a locked vault either.
 
 use anchor_lang::prelude::*;
 use anchor_spl::associated_token::AssociatedToken;
@@ -20,6 +24,7 @@ pub const VAULT_SEED: &[u8] = b"vault";
 pub const RECEIPT_SEED: &[u8] = b"receipt";
 pub const FLAG_SEED: &[u8] = b"flag";
 pub const ROOT_SEED: &[u8] = b"root";
+pub const LOCK_SEED: &[u8] = b"lock";
 pub const SECONDS_PER_DAY: i64 = 86_400;
 
 #[program]
@@ -52,8 +57,9 @@ pub mod wardy_vault {
     }
 
     /// The owner changes the guard key or the caps.
+    /// Once the vault is locked, only a stricter policy is accepted: the same guard and caps no higher than now.
     pub fn set_policy(
-        ctx: Context<OwnerOnly>,
+        ctx: Context<SetPolicy>,
         guard: Pubkey,
         per_payment_cap: u64,
         daily_cap: u64,
@@ -63,6 +69,14 @@ pub mod wardy_vault {
             WardyError::BadCaps
         );
         let vault = &mut ctx.accounts.vault;
+        if read_lock(&ctx.accounts.lock)?.is_some() {
+            require!(
+                guard == vault.guard
+                    && per_payment_cap <= vault.per_payment_cap
+                    && daily_cap <= vault.daily_cap,
+                WardyError::PolicyLocked
+            );
+        }
         vault.guard = guard;
         vault.per_payment_cap = per_payment_cap;
         vault.daily_cap = daily_cap;
@@ -100,22 +114,8 @@ pub mod wardy_vault {
         require!(amount > 0, WardyError::ZeroAmount);
         let vault = &mut ctx.accounts.vault;
         require!(!vault.frozen, WardyError::Frozen);
-        require!(
-            amount <= vault.per_payment_cap,
-            WardyError::OverPerPaymentCap
-        );
-        let day = today()?;
-        if day != vault.day {
-            vault.day = day;
-            vault.spent_today = 0;
-        }
-        let spent = vault
-            .spent_today
-            .checked_add(amount)
-            .ok_or(WardyError::Overflow)?;
-        require!(spent <= vault.daily_cap, WardyError::OverDailyCap);
         require_not_flagged(&ctx.accounts.flag)?;
-        vault.spent_today = spent;
+        spend_within_caps(vault, amount)?;
         settle(
             vault,
             &ctx.accounts.vault_token,
@@ -131,7 +131,8 @@ pub mod wardy_vault {
         )
     }
 
-    /// The owner pays a held payment themselves: caps and the network don't apply, the duplicate rule still does.
+    /// The owner pays a held payment themselves: the network doesn't apply, the duplicate rule still does, and the caps
+    /// apply only once the vault is locked.
     pub fn owner_pay(
         ctx: Context<OwnerPay>,
         amount: u64,
@@ -139,8 +140,12 @@ pub mod wardy_vault {
         verdict_hash: [u8; 32],
     ) -> Result<()> {
         require!(amount > 0, WardyError::ZeroAmount);
+        let locked = read_lock(&ctx.accounts.lock)?.is_some();
         let vault = &mut ctx.accounts.vault;
         require!(!vault.frozen, WardyError::Frozen);
+        if locked {
+            spend_within_caps(vault, amount)?;
+        }
         settle(
             vault,
             &ctx.accounts.vault_token,
@@ -156,8 +161,14 @@ pub mod wardy_vault {
         )
     }
 
-    /// The owner takes money back out. Works while frozen, so a freeze never traps funds.
+    /// The owner takes money back out. Works while frozen, so a freeze never traps funds. Before the lock it goes to
+    /// the owner's own token account; after it, only to the recovery wallet named at lock time.
     pub fn withdraw(ctx: Context<Withdraw>, amount: u64) -> Result<()> {
+        let to = ctx.accounts.owner_token.owner;
+        match read_lock(&ctx.accounts.lock)? {
+            Some(lock) => require!(to == lock.recovery, WardyError::NotRecovery),
+            None => require!(to == ctx.accounts.owner.key(), WardyError::NotOwner),
+        }
         let vault = &ctx.accounts.vault;
         let owner = vault.owner;
         let seeds: &[&[u8]] = &[VAULT_SEED, owner.as_ref(), &[vault.bump]];
@@ -170,6 +181,22 @@ pub mod wardy_vault {
             seeds,
             amount,
         )
+    }
+
+    /// One-way: from now on the vault's rules can only get stricter, and withdrawals go only to `recovery`, a cold
+    /// wallet the owner keeps apart. There is no unlock.
+    pub fn lock_policy(ctx: Context<LockPolicy>, recovery: Pubkey) -> Result<()> {
+        require!(recovery != Pubkey::default(), WardyError::BadRecovery);
+        let lock = &mut ctx.accounts.lock;
+        lock.vault = ctx.accounts.vault.key();
+        lock.recovery = recovery;
+        lock.locked_at = Clock::get()?.unix_timestamp;
+        lock.bump = ctx.bumps.lock;
+        emit!(PolicyLocked {
+            vault: lock.vault,
+            recovery
+        });
+        Ok(())
     }
 
     /// Publish a payee to the Wardy Network. Needs two independent detector families, or the owner's confirmation,
@@ -245,6 +272,36 @@ pub mod wardy_vault {
 
 fn today() -> Result<i64> {
     Ok(Clock::get()?.unix_timestamp.div_euclid(SECONDS_PER_DAY))
+}
+
+/// Counts a payment against the caps, resetting the daily total on a new day. Refuses anything over either cap.
+fn spend_within_caps(vault: &mut Vault, amount: u64) -> Result<()> {
+    require!(
+        amount <= vault.per_payment_cap,
+        WardyError::OverPerPaymentCap
+    );
+    let day = today()?;
+    if day != vault.day {
+        vault.day = day;
+        vault.spent_today = 0;
+    }
+    let spent = vault
+        .spent_today
+        .checked_add(amount)
+        .ok_or(WardyError::Overflow)?;
+    require!(spent <= vault.daily_cap, WardyError::OverDailyCap);
+    vault.spent_today = spent;
+    Ok(())
+}
+
+/// The vault's lock, if it has one. The account is always passed at the address derived from the vault, so a caller
+/// can't hide a lock by leaving it out.
+fn read_lock(lock: &UncheckedAccount) -> Result<Option<Lock>> {
+    if lock.owner != &crate::ID || lock.data_is_empty() {
+        return Ok(None);
+    }
+    let data = lock.try_borrow_data()?;
+    Ok(Some(Lock::try_deserialize(&mut &data[..])?))
 }
 
 /// The flag account is always passed, at the address derived from the vault's guard and the payee, so a caller can't
@@ -368,6 +425,16 @@ pub struct Flag {
     pub bump: u8,
 }
 
+/// Exists only for a locked vault. Nothing closes it, so a lock can't be undone.
+#[account]
+#[derive(InitSpace)]
+pub struct Lock {
+    pub vault: Pubkey,
+    pub recovery: Pubkey,
+    pub locked_at: i64,
+    pub bump: u8,
+}
+
 #[account]
 #[derive(InitSpace)]
 pub struct RootAnchor {
@@ -403,6 +470,27 @@ pub struct OwnerOnly<'info> {
     pub owner: Signer<'info>,
     #[account(mut, has_one = owner @ WardyError::NotOwner, seeds = [VAULT_SEED, owner.key().as_ref()], bump = vault.bump)]
     pub vault: Account<'info, Vault>,
+}
+
+#[derive(Accounts)]
+pub struct SetPolicy<'info> {
+    pub owner: Signer<'info>,
+    #[account(mut, has_one = owner @ WardyError::NotOwner, seeds = [VAULT_SEED, owner.key().as_ref()], bump = vault.bump)]
+    pub vault: Account<'info, Vault>,
+    /// CHECK: address derived from the vault; read only when it belongs to this program.
+    #[account(seeds = [LOCK_SEED, vault.key().as_ref()], bump)]
+    pub lock: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct LockPolicy<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    #[account(has_one = owner @ WardyError::NotOwner, seeds = [VAULT_SEED, owner.key().as_ref()], bump = vault.bump)]
+    pub vault: Account<'info, Vault>,
+    #[account(init, payer = owner, space = 8 + Lock::INIT_SPACE, seeds = [LOCK_SEED, vault.key().as_ref()], bump)]
+    pub lock: Account<'info, Lock>,
+    pub system_program: Program<'info, System>,
 }
 
 #[derive(Accounts)]
@@ -473,6 +561,9 @@ pub struct OwnerPay<'info> {
     pub vault_token: InterfaceAccount<'info, TokenAccount>,
     #[account(mut, token::mint = mint, token::token_program = token_program)]
     pub payee_token: InterfaceAccount<'info, TokenAccount>,
+    /// CHECK: address derived from the vault; read only when it belongs to this program.
+    #[account(seeds = [LOCK_SEED, vault.key().as_ref()], bump)]
+    pub lock: UncheckedAccount<'info>,
     #[account(
         init,
         payer = owner,
@@ -503,8 +594,12 @@ pub struct Withdraw<'info> {
         associated_token::token_program = token_program,
     )]
     pub vault_token: InterfaceAccount<'info, TokenAccount>,
-    #[account(mut, token::mint = mint, token::authority = owner, token::token_program = token_program)]
+    /// The owner's own token account, or after the lock, the recovery wallet's. Checked in `withdraw`.
+    #[account(mut, token::mint = mint, token::token_program = token_program)]
     pub owner_token: InterfaceAccount<'info, TokenAccount>,
+    /// CHECK: address derived from the vault; read only when it belongs to this program.
+    #[account(seeds = [LOCK_SEED, vault.key().as_ref()], bump)]
+    pub lock: UncheckedAccount<'info>,
     pub token_program: Interface<'info, TokenInterface>,
 }
 
@@ -567,6 +662,12 @@ pub struct VaultFrozen {
 }
 
 #[event]
+pub struct PolicyLocked {
+    pub vault: Pubkey,
+    pub recovery: Pubkey,
+}
+
+#[event]
 pub struct PayeeFlagged {
     pub payee: Pubkey,
     pub reporter: Pubkey,
@@ -610,4 +711,10 @@ pub enum WardyError {
     CountShrank,
     #[msg("Arithmetic overflow")]
     Overflow,
+    #[msg("The vault is locked: its rules can only get stricter")]
+    PolicyLocked,
+    #[msg("A locked vault withdraws only to its recovery wallet")]
+    NotRecovery,
+    #[msg("The recovery wallet can't be empty")]
+    BadRecovery,
 }

@@ -9,4 +9,5 @@
 export * from "./flagRevoked.js";
 export * from "./paid.js";
 export * from "./payeeFlagged.js";
+export * from "./policyLocked.js";
 export * from "./vaultFrozen.js";

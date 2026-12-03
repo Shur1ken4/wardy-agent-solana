@@ -36,11 +36,14 @@ import {
 } from "@solana/program-client-core";
 import {
   getFlagCodec,
+  getLockCodec,
   getReceiptCodec,
   getRootAnchorCodec,
   getVaultCodec,
   type Flag,
   type FlagArgs,
+  type Lock,
+  type LockArgs,
   type Receipt,
   type ReceiptArgs,
   type RootAnchor,
@@ -53,6 +56,7 @@ import {
   getFreezeInstruction,
   getInitRootInstructionAsync,
   getInitVaultInstructionAsync,
+  getLockPolicyInstructionAsync,
   getOwnerPayInstructionAsync,
   getPayInstructionAsync,
   getRevokeFlagInstruction,
@@ -64,6 +68,7 @@ import {
   parseFreezeInstruction,
   parseInitRootInstruction,
   parseInitVaultInstruction,
+  parseLockPolicyInstruction,
   parseOwnerPayInstruction,
   parsePayInstruction,
   parseRevokeFlagInstruction,
@@ -75,11 +80,13 @@ import {
   type FreezeInput,
   type InitRootAsyncInput,
   type InitVaultAsyncInput,
+  type LockPolicyAsyncInput,
   type OwnerPayAsyncInput,
   type ParsedFlagPayeeInstruction,
   type ParsedFreezeInstruction,
   type ParsedInitRootInstruction,
   type ParsedInitVaultInstruction,
+  type ParsedLockPolicyInstruction,
   type ParsedOwnerPayInstruction,
   type ParsedPayInstruction,
   type ParsedRevokeFlagInstruction,
@@ -97,6 +104,7 @@ import {
 import {
   findAnchorPda,
   findFlagPda,
+  findLockPda,
   findReceiptPda,
   findVaultPda,
 } from "../pdas/index.js";
@@ -106,6 +114,7 @@ export const WARDY_VAULT_PROGRAM_ADDRESS =
 
 export enum WardyVaultAccount {
   Flag,
+  Lock,
   Receipt,
   RootAnchor,
   Vault,
@@ -125,6 +134,17 @@ export function identifyWardyVaultAccount(
     )
   ) {
     return WardyVaultAccount.Flag;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([8, 255, 36, 202, 210, 22, 57, 137]),
+      ),
+      0,
+    )
+  ) {
+    return WardyVaultAccount.Lock;
   }
   if (
     containsBytes(
@@ -169,6 +189,7 @@ export enum WardyVaultEvent {
   FlagRevoked,
   Paid,
   PayeeFlagged,
+  PolicyLocked,
   VaultFrozen,
 }
 
@@ -213,6 +234,17 @@ export function identifyWardyVaultEvent(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([28, 149, 140, 255, 189, 38, 116, 134]),
+      ),
+      0,
+    )
+  ) {
+    return WardyVaultEvent.PolicyLocked;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([13, 199, 172, 111, 88, 10, 151, 247]),
       ),
       0,
@@ -230,6 +262,7 @@ export enum WardyVaultInstruction {
   Freeze,
   InitRoot,
   InitVault,
+  LockPolicy,
   OwnerPay,
   Pay,
   RevokeFlag,
@@ -286,6 +319,17 @@ export function identifyWardyVaultInstruction(
     )
   ) {
     return WardyVaultInstruction.InitVault;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([136, 176, 145, 52, 235, 3, 127, 100]),
+      ),
+      0,
+    )
+  ) {
+    return WardyVaultInstruction.LockPolicy;
   }
   if (
     containsBytes(
@@ -386,6 +430,9 @@ export type ParsedWardyVaultInstruction<
       instructionType: WardyVaultInstruction.InitVault;
     } & ParsedInitVaultInstruction<TProgram>)
   | ({
+      instructionType: WardyVaultInstruction.LockPolicy;
+    } & ParsedLockPolicyInstruction<TProgram>)
+  | ({
       instructionType: WardyVaultInstruction.OwnerPay;
     } & ParsedOwnerPayInstruction<TProgram>)
   | ({
@@ -438,6 +485,13 @@ export function parseWardyVaultInstruction<TProgram extends string>(
       return {
         instructionType: WardyVaultInstruction.InitVault,
         ...parseInitVaultInstruction(instruction),
+      };
+    }
+    case WardyVaultInstruction.LockPolicy: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: WardyVaultInstruction.LockPolicy,
+        ...parseLockPolicyInstruction(instruction),
       };
     }
     case WardyVaultInstruction.OwnerPay: {
@@ -511,6 +565,7 @@ export type WardyVaultPlugin = {
 
 export type WardyVaultPluginAccounts = {
   flag: ReturnType<typeof getFlagCodec> & SelfFetchFunctions<FlagArgs, Flag>;
+  lock: ReturnType<typeof getLockCodec> & SelfFetchFunctions<LockArgs, Lock>;
   receipt: ReturnType<typeof getReceiptCodec> &
     SelfFetchFunctions<ReceiptArgs, Receipt>;
   rootAnchor: ReturnType<typeof getRootAnchorCodec> &
@@ -538,6 +593,11 @@ export type WardyVaultPluginInstructions = {
     input: InitVaultAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getInitVaultInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  lockPolicy: (
+    input: LockPolicyAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getLockPolicyInstructionAsync> &
     SelfPlanAndSendFunctions;
   ownerPay: (
     input: OwnerPayAsyncInput,
@@ -578,6 +638,7 @@ export type WardyVaultPluginPdas = {
   flag: typeof findFlagPda;
   anchor: typeof findAnchorPda;
   vault: typeof findVaultPda;
+  lock: typeof findLockPda;
   receipt: typeof findReceiptPda;
 };
 
@@ -597,6 +658,7 @@ export function wardyVaultProgram(
       wardyVault: <WardyVaultPlugin>{
         accounts: {
           flag: addSelfFetchFunctions(client, getFlagCodec()),
+          lock: addSelfFetchFunctions(client, getLockCodec()),
           receipt: addSelfFetchFunctions(client, getReceiptCodec()),
           rootAnchor: addSelfFetchFunctions(client, getRootAnchorCodec()),
           vault: addSelfFetchFunctions(client, getVaultCodec()),
@@ -630,6 +692,14 @@ export function wardyVaultProgram(
             addSelfPlanAndSendFunctions(
               client,
               getInitVaultInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          lockPolicy: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getLockPolicyInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
@@ -704,6 +774,11 @@ export function wardyVaultProgram(
             }),
           vault: (seeds, pdaConfig) =>
             findVaultPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          lock: (seeds, pdaConfig) =>
+            findLockPda(seeds, {
               programAddress:
                 pdaConfig?.programAddress ?? config.programAddress,
             }),

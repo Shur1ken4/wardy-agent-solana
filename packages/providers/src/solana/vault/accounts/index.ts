@@ -7,6 +7,7 @@
  */
 
 export * from "./flag.js";
+export * from "./lock.js";
 export * from "./receipt.js";
 export * from "./rootAnchor.js";
 export * from "./vault.js";

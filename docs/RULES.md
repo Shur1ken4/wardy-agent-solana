@@ -33,7 +33,11 @@ only Wardy Agent's guard key can pay, never over the owner's caps, never twice f
 guard flagged. Source: [`programs/wardy_vault/src/lib.rs`](../programs/wardy_vault/src/lib.rs). Its errors, such as
 `OverPerPaymentCap` and `PayeeFlagged`, show up in Solana Explorer when it refuses a payment.
 
+`lock_policy` makes this one-way: after it the caps can only go down, the guard can't change, the owner's own payments
+obey the caps, and withdrawals go only to the recovery wallet named at lock time. See [SECURITY.md](../SECURITY.md).
+
 ## Tested
 
 The rules are tested as tables in `packages/core/test`, and the Attack Lab (`npm run demo -- --offline`) replays the
-attack scenarios against them, including a holdout set that shows what they still miss.
+attack scenarios against them, including a holdout set that shows what they still miss. The program is also fuzzed: 3,000 random actions, each
+answer checked against a model of these rules (`packages/providers/test/vaultFuzz.test.ts`).

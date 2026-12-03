@@ -45,7 +45,7 @@ import {
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
-import { findReceiptPda, findVaultPda } from "../pdas/index.js";
+import { findLockPda, findReceiptPda, findVaultPda } from "../pdas/index.js";
 import { WARDY_VAULT_PROGRAM_ADDRESS } from "../programs/index.js";
 
 export const OWNER_PAY_DISCRIMINATOR: ReadonlyUint8Array = new Uint8Array([
@@ -63,6 +63,7 @@ export type OwnerPayInstruction<
   TAccountMint extends string | AccountMeta<string> = string,
   TAccountVaultToken extends string | AccountMeta<string> = string,
   TAccountPayeeToken extends string | AccountMeta<string> = string,
+  TAccountLock extends string | AccountMeta<string> = string,
   TAccountReceipt extends string | AccountMeta<string> = string,
   TAccountTokenProgram extends string | AccountMeta<string> =
     "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -89,6 +90,9 @@ export type OwnerPayInstruction<
       TAccountPayeeToken extends string
         ? WritableAccount<TAccountPayeeToken>
         : TAccountPayeeToken,
+      TAccountLock extends string
+        ? ReadonlyAccount<TAccountLock>
+        : TAccountLock,
       TAccountReceipt extends string
         ? WritableAccount<TAccountReceipt>
         : TAccountReceipt,
@@ -152,6 +156,7 @@ export type OwnerPayAsyncInput<
   TAccountMint extends InstructionAccountInput = InstructionAccountInput,
   TAccountVaultToken extends InstructionAccountInput = InstructionAccountInput,
   TAccountPayeeToken extends InstructionAccountInput = InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput = InstructionAccountInput,
   TAccountReceipt extends InstructionAccountInput = InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput =
     InstructionAccountInput,
@@ -163,6 +168,7 @@ export type OwnerPayAsyncInput<
   mint: TAccountMint;
   vaultToken?: TAccountVaultToken;
   payeeToken: TAccountPayeeToken;
+  lock?: TAccountLock;
   receipt?: TAccountReceipt;
   tokenProgram?: TAccountTokenProgram;
   systemProgram?: TAccountSystemProgram;
@@ -177,6 +183,7 @@ export async function getOwnerPayInstructionAsync<
   TAccountMint extends InstructionAccountInput,
   TAccountVaultToken extends InstructionAccountInput,
   TAccountPayeeToken extends InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput,
   TAccountReceipt extends InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput,
@@ -188,6 +195,7 @@ export async function getOwnerPayInstructionAsync<
     TAccountMint,
     TAccountVaultToken,
     TAccountPayeeToken,
+    TAccountLock,
     TAccountReceipt,
     TAccountTokenProgram,
     TAccountSystemProgram
@@ -217,6 +225,10 @@ export async function getOwnerPayInstructionAsync<
     ResolvedInstructionAccountMeta<
       TAccountPayeeToken,
       InstructionAccountInputAddress<TAccountPayeeToken>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountLock,
+      InstructionAccountInputAddress<TAccountLock>
     >,
     ResolvedInstructionAccountMeta<
       TAccountReceipt,
@@ -258,6 +270,7 @@ export async function getOwnerPayInstructionAsync<
       isSigner: false,
       isWritable: true,
     },
+    lock: { value: input.lock ?? null, isSigner: false, isWritable: false },
     receipt: {
       value: input.receipt ?? null,
       isSigner: false,
@@ -321,6 +334,17 @@ export async function getOwnerPayInstructionAsync<
       ],
     });
   }
+  if (!accounts.lock.value) {
+    accounts.lock.value = await findLockPda(
+      {
+        vault: getAddressFromResolvedInstructionAccount(
+          "vault",
+          accounts.vault.value,
+        ),
+      },
+      { programAddress },
+    );
+  }
   if (!accounts.receipt.value) {
     accounts.receipt.value = await findReceiptPda(
       {
@@ -348,6 +372,7 @@ export async function getOwnerPayInstructionAsync<
       getAccountMeta("mint", accounts.mint),
       getAccountMeta("vaultToken", accounts.vaultToken),
       getAccountMeta("payeeToken", accounts.payeeToken),
+      getAccountMeta("lock", accounts.lock),
       getAccountMeta("receipt", accounts.receipt),
       getAccountMeta("tokenProgram", accounts.tokenProgram),
       getAccountMeta("systemProgram", accounts.systemProgram),
@@ -379,6 +404,10 @@ export async function getOwnerPayInstructionAsync<
       InstructionAccountInputAddress<TAccountPayeeToken>
     >,
     ResolvedInstructionAccountMeta<
+      TAccountLock,
+      InstructionAccountInputAddress<TAccountLock>
+    >,
+    ResolvedInstructionAccountMeta<
       TAccountReceipt,
       InstructionAccountInputAddress<TAccountReceipt>
     >,
@@ -399,6 +428,7 @@ export type OwnerPayInput<
   TAccountMint extends InstructionAccountInput = InstructionAccountInput,
   TAccountVaultToken extends InstructionAccountInput = InstructionAccountInput,
   TAccountPayeeToken extends InstructionAccountInput = InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput = InstructionAccountInput,
   TAccountReceipt extends InstructionAccountInput = InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput =
     InstructionAccountInput,
@@ -410,6 +440,7 @@ export type OwnerPayInput<
   mint: TAccountMint;
   vaultToken: TAccountVaultToken;
   payeeToken: TAccountPayeeToken;
+  lock: TAccountLock;
   receipt: TAccountReceipt;
   tokenProgram?: TAccountTokenProgram;
   systemProgram?: TAccountSystemProgram;
@@ -424,6 +455,7 @@ export function getOwnerPayInstruction<
   TAccountMint extends InstructionAccountInput,
   TAccountVaultToken extends InstructionAccountInput,
   TAccountPayeeToken extends InstructionAccountInput,
+  TAccountLock extends InstructionAccountInput,
   TAccountReceipt extends InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput,
@@ -435,6 +467,7 @@ export function getOwnerPayInstruction<
     TAccountMint,
     TAccountVaultToken,
     TAccountPayeeToken,
+    TAccountLock,
     TAccountReceipt,
     TAccountTokenProgram,
     TAccountSystemProgram
@@ -463,6 +496,10 @@ export function getOwnerPayInstruction<
   ResolvedInstructionAccountMeta<
     TAccountPayeeToken,
     InstructionAccountInputAddress<TAccountPayeeToken>
+  >,
+  ResolvedInstructionAccountMeta<
+    TAccountLock,
+    InstructionAccountInputAddress<TAccountLock>
   >,
   ResolvedInstructionAccountMeta<
     TAccountReceipt,
@@ -503,6 +540,7 @@ export function getOwnerPayInstruction<
       isSigner: false,
       isWritable: true,
     },
+    lock: { value: input.lock ?? null, isSigner: false, isWritable: false },
     receipt: {
       value: input.receipt ?? null,
       isSigner: false,
@@ -544,6 +582,7 @@ export function getOwnerPayInstruction<
       getAccountMeta("mint", accounts.mint),
       getAccountMeta("vaultToken", accounts.vaultToken),
       getAccountMeta("payeeToken", accounts.payeeToken),
+      getAccountMeta("lock", accounts.lock),
       getAccountMeta("receipt", accounts.receipt),
       getAccountMeta("tokenProgram", accounts.tokenProgram),
       getAccountMeta("systemProgram", accounts.systemProgram),
@@ -575,6 +614,10 @@ export function getOwnerPayInstruction<
       InstructionAccountInputAddress<TAccountPayeeToken>
     >,
     ResolvedInstructionAccountMeta<
+      TAccountLock,
+      InstructionAccountInputAddress<TAccountLock>
+    >,
+    ResolvedInstructionAccountMeta<
       TAccountReceipt,
       InstructionAccountInputAddress<TAccountReceipt>
     >,
@@ -600,9 +643,10 @@ export type ParsedOwnerPayInstruction<
     mint: TAccountMetas[2];
     vaultToken: TAccountMetas[3];
     payeeToken: TAccountMetas[4];
-    receipt: TAccountMetas[5];
-    tokenProgram: TAccountMetas[6];
-    systemProgram: TAccountMetas[7];
+    lock: TAccountMetas[5];
+    receipt: TAccountMetas[6];
+    tokenProgram: TAccountMetas[7];
+    systemProgram: TAccountMetas[8];
   };
   data: OwnerPayInstructionData;
 };
@@ -615,12 +659,12 @@ export function parseOwnerPayInstruction<
     InstructionWithAccounts<TAccountMetas> &
     InstructionWithData<ReadonlyUint8Array>,
 ): ParsedOwnerPayInstruction<TProgram, TAccountMetas> {
-  if (instruction.accounts.length < 8) {
+  if (instruction.accounts.length < 9) {
     throw new SolanaError(
       SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS,
       {
         actualAccountMetas: instruction.accounts.length,
-        expectedAccountMetas: 8,
+        expectedAccountMetas: 9,
       },
     );
   }
@@ -638,6 +682,7 @@ export function parseOwnerPayInstruction<
       mint: getNextAccount(),
       vaultToken: getNextAccount(),
       payeeToken: getNextAccount(),
+      lock: getNextAccount(),
       receipt: getNextAccount(),
       tokenProgram: getNextAccount(),
       systemProgram: getNextAccount(),

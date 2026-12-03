@@ -21,7 +21,7 @@ jobs:
       - run: npm run check:secrets
       - run: npm run check:deps
       - run: npm run typecheck
-      # Includes the vault program in LiteSVM, from the committed binary that's deployed on devnet.
+      # Includes the vault program in LiteSVM, from the committed build of the current source (programs/wardy_vault/release).
       - run: npm test
       - run: npm run attack-lab -- --offline
       # The committed results must be exactly what a fresh run produces, so every published number is real.

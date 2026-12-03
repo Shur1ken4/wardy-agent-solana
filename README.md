@@ -116,6 +116,18 @@ npm run loop:devnet
 owner's agent refused, and the vault refusing Wardy Agent's own key three times (double payment, over the cap, flagged
 payee). `npm run x402:devnet` does real x402 payments on devnet.
 
+**Locking the rules.** `lock_policy` is one-way: after it, nobody, the owner included, can loosen the vault. Caps can
+only go down, the guard can't be swapped, the owner's own payments obey the caps, and money can only be withdrawn to a
+cold recovery wallet named at lock time. So a stolen owner key can't drain a locked vault either. It's in the program
+source and its tests, and goes on devnet as soon as devnet accepts new program builds: since Dec 3 (epoch 1224) devnet
+refuses the old sBPF formats (SIMD-0500) but doesn't yet accept the new v3 one. The committed build is
+[`programs/wardy_vault/release/wardy_vault.so`](programs/wardy_vault/release/wardy_vault.so) (sBPF v3).
+
+**Fuzzed, and the fuzz test is checked.** `packages/providers/test/vaultFuzz.test.ts` runs 3,000 random actions
+(payments by the guard, a stranger and the owner, policy changes, freezes, the lock, withdrawals, flags, new days)
+against the program and against a plain model of its rules, and fails on any difference in answer or money.
+`npm run program:mutants` breaks the program 8 ways on purpose; the fuzz test must catch every one, and does.
+
 ## The owner's phone
 
 `/phone`, and the Seeker app in `apps/seeker-android`: the shield mascot, the payments waiting for you, alerts as they happen, and
@@ -129,6 +141,7 @@ one Freeze button that freezes the vault on Solana. Connect your wallet to make 
 | `npm run demo:agent-kit` | Solana Agent Kit paying only through Wardy Agent |
 | `npm run demo:pay-sh` | Real pay.sh sellers: the honest one paid, a lookalike and a 95-dollar price refused, a repeat held |
 | `npm test` | About 1,400 tests, including the vault program in LiteSVM |
+| `npx vitest run packages/providers/test/vaultFuzz.test.ts` | 3,000 random actions against the vault program, each answer matching a model of its rules |
 | `npm run loop:devnet` | Real devnet transactions, and the program refusing the guard key |
 | `npm run x402:devnet` | An agent buying from six x402 APIs on devnet: the honest one paid, five attacks stopped |
 | `npm run dev`, then open `/phone` | The owner's phone: the mascot, held payments, alerts, Freeze |
@@ -178,7 +191,9 @@ A second set of 35 harder scenarios, written after the rules were frozen, is in 
 | Verdicts are signed and verifiable | `GET /v1/verdicts/:id/verify`, ed25519 |
 | Reports need two kinds of evidence | Checked off chain and again by the program (`NotEnoughEvidence`) |
 | We trust: the detectors' judgement | They're rules, tested on the main set above and on a harder set in the [full results](apps/attack-lab/results/latest.md) |
+| A locked vault only gets stricter, even for its owner's key | `lock_policy` tests, and the fuzz test against a model of the rules |
 | We trust: whoever holds the guard key to run the checks | The vault limits what a dishonest guard could do, but can't make it check |
+| We trust: the program's upgrade key, held by the founder | It could replace the program. Before mainnet: an outside audit, then the key goes to a multisig or is removed. See [SECURITY.md](SECURITY.md) |
 
 ## Built before vs during Dev3pack
 

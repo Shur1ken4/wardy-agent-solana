@@ -99,6 +99,38 @@ describe("sandboxes", () => {
     expect(right.json().execution.status).toBe("refused");
   });
 
+  it("hold up against a visitor attacking another: no route opens a payment, approval or report that isn't theirs", async () => {
+    const { app, sandbox, as, pay } = await server();
+    const victim = await sandbox();
+    const thief = await sandbox();
+    const held = (await pay(victim.agentToken, { amount: "4" })).json();
+    expect(held.decision).toBe("HOLD");
+    const id = held.verdictId as string;
+
+    // The thief's own credentials, aimed at the victim's payment.
+    for (const token of [thief.ownerToken, thief.agentToken]) {
+      for (const url of [`/v1/verdicts/${id}`, `/v1/pay/${id}/status`, `/v1/x402/${id}`]) {
+        expect((await app.inject({ method: "GET", url, headers: as(token) })).statusCode, url).not.toBe(200);
+      }
+    }
+    // The verify endpoint only says whether a signature is good; for someone else's payment it says nothing at all.
+    expect((await app.inject({ method: "GET", url: `/v1/verdicts/${id}/verify`, headers: as(thief.ownerToken) })).statusCode).toBe(404);
+    expect((await app.inject({ method: "POST", url: `/v1/verdicts/${id}/report`, headers: as(thief.ownerToken) })).statusCode).toBe(404);
+    expect((await app.inject({ method: "POST", url: `/v1/approvals/${id}/link`, headers: as(thief.ownerToken) })).statusCode).not.toBe(200);
+    // Approving with the thief's own owner token, or a made-up one, in the victim's sandbox.
+    for (const ownerToken of [thief.ownerToken, "a".repeat(48)]) {
+      const tried = await app.inject({ method: "POST", url: `/v1/approve/${id}`, payload: { action: "approve", ownerToken, tenant: victim.key } });
+      expect(tried.statusCode).not.toBe(200);
+    }
+    // An agent token never opens owner routes, even in its own sandbox.
+    for (const [method, url] of [["GET", "/v1/verdicts"], ["GET", "/v1/approvals"], ["POST", "/v1/unfreeze"], ["GET", "/v1/audit"], ["GET", "/v1/stream"]] as const) {
+      expect((await app.inject({ method, url, headers: as(victim.agentToken) })).statusCode, url).toBe(401);
+    }
+    // And after all that, the victim's payment is still waiting, untouched.
+    const status = (await app.inject({ method: "GET", url: `/v1/pay/${id}/status`, headers: as(victim.ownerToken) })).json();
+    expect(status).toMatchObject({ decision: "HOLD", paid: false, status: "pending_owner" });
+  });
+
   it("make room when full, and go when nobody has used them for a while, files and all", async () => {
     let now = 1_000;
     const tenancy = await HostedTenancy.create({ dataRoot: temp(), webUrl: "https://wardy.example", maxSandboxes: 2, sandboxIdleMs: 60_000, now: () => now });

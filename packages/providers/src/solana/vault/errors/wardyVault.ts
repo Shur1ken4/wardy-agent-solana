@@ -43,20 +43,29 @@ export const WARDY_VAULT_ERROR__NOT_ENOUGH_EVIDENCE = 0x177b; // 6011
 export const WARDY_VAULT_ERROR__COUNT_SHRANK = 0x177c; // 6012
 /** Overflow: Arithmetic overflow */
 export const WARDY_VAULT_ERROR__OVERFLOW = 0x177d; // 6013
+/** PolicyLocked: The vault is locked: its rules can only get stricter */
+export const WARDY_VAULT_ERROR__POLICY_LOCKED = 0x177e; // 6014
+/** NotRecovery: A locked vault withdraws only to its recovery wallet */
+export const WARDY_VAULT_ERROR__NOT_RECOVERY = 0x177f; // 6015
+/** BadRecovery: The recovery wallet can't be empty */
+export const WARDY_VAULT_ERROR__BAD_RECOVERY = 0x1780; // 6016
 
 export type WardyVaultError =
   | typeof WARDY_VAULT_ERROR__BAD_CAPS
+  | typeof WARDY_VAULT_ERROR__BAD_RECOVERY
   | typeof WARDY_VAULT_ERROR__COUNT_SHRANK
   | typeof WARDY_VAULT_ERROR__FROZEN
   | typeof WARDY_VAULT_ERROR__NOT_ENOUGH_EVIDENCE
   | typeof WARDY_VAULT_ERROR__NOT_GUARD
   | typeof WARDY_VAULT_ERROR__NOT_OWNER
   | typeof WARDY_VAULT_ERROR__NOT_OWNER_OR_GUARD
+  | typeof WARDY_VAULT_ERROR__NOT_RECOVERY
   | typeof WARDY_VAULT_ERROR__NOT_REPORTER
   | typeof WARDY_VAULT_ERROR__OVER_DAILY_CAP
   | typeof WARDY_VAULT_ERROR__OVERFLOW
   | typeof WARDY_VAULT_ERROR__OVER_PER_PAYMENT_CAP
   | typeof WARDY_VAULT_ERROR__PAYEE_FLAGGED
+  | typeof WARDY_VAULT_ERROR__POLICY_LOCKED
   | typeof WARDY_VAULT_ERROR__WRONG_MINT
   | typeof WARDY_VAULT_ERROR__ZERO_AMOUNT;
 
@@ -64,17 +73,20 @@ let wardyVaultErrorMessages: Record<WardyVaultError, string> | undefined;
 if (process.env["NODE_ENV"] !== "production") {
   wardyVaultErrorMessages = {
     [WARDY_VAULT_ERROR__BAD_CAPS]: `Caps must be above zero, and the daily cap at least the per-payment cap`,
+    [WARDY_VAULT_ERROR__BAD_RECOVERY]: `The recovery wallet can't be empty`,
     [WARDY_VAULT_ERROR__COUNT_SHRANK]: `The anchored report count can't go down`,
     [WARDY_VAULT_ERROR__FROZEN]: `The vault is frozen`,
     [WARDY_VAULT_ERROR__NOT_ENOUGH_EVIDENCE]: `A public flag needs two detector families or the owner's confirmation`,
     [WARDY_VAULT_ERROR__NOT_GUARD]: `Only the Wardy Agent guard can pay`,
     [WARDY_VAULT_ERROR__NOT_OWNER]: `Only the vault owner can do this`,
     [WARDY_VAULT_ERROR__NOT_OWNER_OR_GUARD]: `Only the vault owner or its guard can do this`,
+    [WARDY_VAULT_ERROR__NOT_RECOVERY]: `A locked vault withdraws only to its recovery wallet`,
     [WARDY_VAULT_ERROR__NOT_REPORTER]: `Only the reporter can revoke this flag`,
     [WARDY_VAULT_ERROR__OVER_DAILY_CAP]: `Over the daily cap`,
     [WARDY_VAULT_ERROR__OVERFLOW]: `Arithmetic overflow`,
     [WARDY_VAULT_ERROR__OVER_PER_PAYMENT_CAP]: `Over the per-payment cap`,
     [WARDY_VAULT_ERROR__PAYEE_FLAGGED]: `This payee is flagged in the Wardy Network`,
+    [WARDY_VAULT_ERROR__POLICY_LOCKED]: `The vault is locked: its rules can only get stricter`,
     [WARDY_VAULT_ERROR__WRONG_MINT]: `This vault holds a different token`,
     [WARDY_VAULT_ERROR__ZERO_AMOUNT]: `Amount must be above zero`,
   };

@@ -2,119 +2,27 @@
 // otherwise the committed binary, which is byte-for-byte the one deployed on devnet (see README).
 import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import { FailedTransactionMetadata, LiteSVM } from "litesvm";
+import { type Address, type KeyPairSigner } from "@solana/kit";
+import { getTransferSolInstruction } from "@solana-program/system";
+import { TOKEN_PROGRAM_ADDRESS, findAssociatedTokenPda, getMintToInstruction, getTokenDecoder } from "@solana-program/token";
 import {
-  appendTransactionMessageInstructions,
-  createTransactionMessage,
-  generateKeyPairSigner,
-  lamports,
-  pipe,
-  setTransactionMessageFeePayerSigner,
-  signTransactionMessageWithSigners,
-  type Address,
-  type Instruction,
-  type KeyPairSigner,
-} from "@solana/kit";
-import { getCreateAccountInstruction } from "@solana-program/system";
-import {
-  TOKEN_PROGRAM_ADDRESS,
-  findAssociatedTokenPda,
-  getCreateAssociatedTokenIdempotentInstruction,
-  getInitializeMint2Instruction,
-  getMintSize,
-  getMintToInstruction,
-  getTokenDecoder,
-} from "@solana-program/token";
-import {
-  WARDY_VAULT_PROGRAM_ADDRESS,
+  findFlagPda,
+  findLockPda,
   findVaultPda,
   getFlagPayeeInstructionAsync,
   getFreezeInstruction,
   getInitRootInstructionAsync,
   getInitVaultInstructionAsync,
+  getLockPolicyInstructionAsync,
   getOwnerPayInstructionAsync,
   getPayInstructionAsync,
   getRevokeFlagInstruction,
-  findFlagPda,
+  getSetPolicyInstructionAsync,
   getUnfreezeInstructionAsync,
   getUpdateRootInstructionAsync,
-  getVaultDecoder,
   getWithdrawInstructionAsync,
 } from "../src/solana/vault/index.js";
-
-const SO = existsSync("target/deploy/wardy_vault.so") ? "target/deploy/wardy_vault.so" : "programs/wardy_vault/deployed/wardy_vault.so";
-const USDC = 1_000_000n; // 6 decimals
-
-const hash = (n: number) => new Uint8Array(32).fill(n);
-
-function decodeVault(chain: Chain, vault: Address) {
-  const account = chain.svm.getAccount(vault);
-  if (!account.exists) throw new Error("no vault");
-  return getVaultDecoder().decode(account.data);
-}
-
-class Chain {
-  svm = new LiteSVM();
-  constructor() {
-    this.svm.addProgramFromFile(WARDY_VAULT_PROGRAM_ADDRESS, SO);
-  }
-
-  async user(): Promise<KeyPairSigner> {
-    const signer = await generateKeyPairSigner();
-    this.svm.airdrop(signer.address, lamports(10_000_000_000n));
-    return signer;
-  }
-
-  /** Sends one transaction. Returns the program's error name, or null on success. */
-  async send(payer: KeyPairSigner, instructions: Instruction[]): Promise<string | null> {
-    this.svm.expireBlockhash();
-    const tx = await pipe(
-      createTransactionMessage({ version: 0 }),
-      (m) => setTransactionMessageFeePayerSigner(payer, m),
-      (m) => this.svm.setTransactionMessageLifetimeUsingLatestBlockhash(m),
-      (m) => appendTransactionMessageInstructions(instructions, m),
-      (m) => signTransactionMessageWithSigners(m),
-    );
-    const result = this.svm.sendTransaction(tx);
-    if (!(result instanceof FailedTransactionMetadata)) return null;
-    const logs = result.meta().logs().join("\n");
-    return /Error Code: (\w+)/.exec(logs)?.[1] ?? (/already in use/.test(logs) ? "AlreadyInUse" : logs || String(result.err()));
-  }
-
-  async mint(authority: KeyPairSigner): Promise<Address> {
-    const mint = await generateKeyPairSigner();
-    const space = BigInt(getMintSize());
-    const rent = this.svm.minimumBalanceForRentExemption(space);
-    await this.ok(authority, [
-      getCreateAccountInstruction({ payer: authority, newAccount: mint, lamports: rent, space, programAddress: TOKEN_PROGRAM_ADDRESS }),
-      getInitializeMint2Instruction({ mint: mint.address, decimals: 6, mintAuthority: authority.address }),
-    ]);
-    return mint.address;
-  }
-
-  async ata(payer: KeyPairSigner, mint: Address, owner: Address): Promise<Address> {
-    const [ata] = await findAssociatedTokenPda({ mint, owner, tokenProgram: TOKEN_PROGRAM_ADDRESS });
-    await this.ok(payer, [getCreateAssociatedTokenIdempotentInstruction({ payer, ata, owner, mint })]);
-    return ata;
-  }
-
-  async ok(payer: KeyPairSigner, instructions: Instruction[]) {
-    const error = await this.send(payer, instructions);
-    if (error) throw new Error(error);
-  }
-
-  balance(tokenAccount: Address): bigint {
-    const account = this.svm.getAccount(tokenAccount);
-    if (!account.exists) return 0n;
-    return getTokenDecoder().decode(account.data).amount;
-  }
-
-  setDay(day: bigint) {
-    const clock = this.svm.getClock();
-    clock.unixTimestamp = day * 86_400n + 100n;
-    this.svm.setClock(clock);
-  }
-}
+import { Chain, SO, USDC, decodeVault, hash } from "./support/vaultChain.js";
 
 describe.skipIf(!existsSync(SO))("wardy_vault program", () => {
   let chain: Chain;
@@ -284,5 +192,124 @@ describe.skipIf(!existsSync(SO))("wardy_vault program", () => {
     await chain.ok(guard, [await getInitRootInstructionAsync({ reporter: guard, root: hash(1), count: 3n })]);
     await chain.ok(guard, [await getUpdateRootInstructionAsync({ reporter: guard, root: hash(2), count: 4n })]);
     expect(await chain.send(guard, [await getUpdateRootInstructionAsync({ reporter: guard, root: hash(3), count: 2n })])).toBe("CountShrank");
+  });
+
+  describe("locked", () => {
+    let recovery: KeyPairSigner;
+    let recoveryToken: Address;
+    let attacker: KeyPairSigner;
+    let attackerToken: Address;
+    const lock = async () => chain.ok(owner, [await getLockPolicyInstructionAsync({ owner, vault, recovery: recovery.address })]);
+    const setPolicy = async (signer: KeyPairSigner, newGuard: Address, perPaymentCap: bigint, dailyCap: bigint) =>
+      chain.send(signer, [await getSetPolicyInstructionAsync({ owner: signer, guard: newGuard, perPaymentCap, dailyCap })]);
+    const ownerPay = async (amount: bigint, invoice: number, payeeToken = shopToken) =>
+      chain.send(owner, [await getOwnerPayInstructionAsync({ owner, mint, payeeToken, amount, invoiceHash: hash(invoice), verdictHash: hash(201) })]);
+    const withdraw = async (to: Address, amount = 1n * USDC) => chain.send(owner, [await getWithdrawInstructionAsync({ owner, mint, ownerToken: to, amount })]);
+
+    beforeEach(async () => {
+      recovery = await chain.user();
+      attacker = await chain.user();
+      recoveryToken = await chain.ata(owner, mint, recovery.address);
+      attackerToken = await chain.ata(owner, mint, attacker.address);
+    });
+
+    it("before the lock, a withdrawal still goes only to the owner's own account", async () => {
+      expect(await withdraw(attackerToken)).toBe("NotOwner");
+      expect(await withdraw(recoveryToken)).toBe("NotOwner");
+      expect(await withdraw(await chain.ata(owner, mint, owner.address))).toBeNull();
+    });
+
+    it("can't be locked by anyone but the owner", async () => {
+      // Someone else's lock for this vault: the vault must be theirs, so it's refused.
+      expect(await chain.send(attacker, [await getLockPolicyInstructionAsync({ owner: attacker, vault, recovery: attacker.address })])).not.toBeNull();
+      expect(chain.svm.getAccount((await findLockPda({ vault }))[0]).exists).toBe(false);
+    });
+
+    it("can't be undone or re-locked with a different recovery wallet", async () => {
+      await lock();
+      expect(await chain.send(owner, [await getLockPolicyInstructionAsync({ owner, vault, recovery: attacker.address })])).toBe("AlreadyInUse");
+      expect(await withdraw(attackerToken)).toBe("NotRecovery");
+    });
+
+    it("refuses an empty recovery wallet", async () => {
+      expect(await chain.send(owner, [await getLockPolicyInstructionAsync({ owner, vault, recovery: "11111111111111111111111111111111" as Address })])).toBe("BadRecovery");
+    });
+
+    it("works even if someone sent lamports to the lock address first", async () => {
+      const [lockAddress] = await findLockPda({ vault });
+      await chain.ok(attacker, [getTransferSolInstruction({ source: attacker, destination: lockAddress, amount: 1_000_000n })]);
+      await lock();
+      expect(await setPolicy(owner, guard.address, 20n * USDC, 50n * USDC)).toBe("PolicyLocked");
+    });
+
+    it("only gets stricter: caps can go down, never up, and the guard can't change", async () => {
+      await lock();
+      expect(await setPolicy(owner, guard.address, 11n * USDC, 25n * USDC)).toBe("PolicyLocked");
+      expect(await setPolicy(owner, guard.address, 10n * USDC, 26n * USDC)).toBe("PolicyLocked");
+      expect(await setPolicy(owner, attacker.address, 10n * USDC, 25n * USDC)).toBe("PolicyLocked");
+      expect(await setPolicy(owner, guard.address, 5n * USDC, 12n * USDC)).toBeNull();
+      expect(await setPolicy(owner, guard.address, 10n * USDC, 25n * USDC)).toBe("PolicyLocked");
+      expect(await pay(guard, 6n * USDC, 1)).toBe("OverPerPaymentCap");
+    });
+
+    it("holds the owner's own payments to the caps, so a stolen owner key can't drain it", async () => {
+      await lock();
+      expect(await ownerPay(11n * USDC, 1, attackerToken)).toBe("OverPerPaymentCap");
+      expect(await ownerPay(10n * USDC, 2, attackerToken)).toBeNull();
+      expect(await ownerPay(10n * USDC, 3, attackerToken)).toBeNull();
+      expect(await ownerPay(10n * USDC, 4, attackerToken)).toBe("OverDailyCap");
+      // The guard's and the owner's payments share one daily cap.
+      expect(await pay(guard, 6n * USDC, 5)).toBe("OverDailyCap");
+      expect(chain.balance(attackerToken)).toBe(20n * USDC);
+    });
+
+    it("withdraws only to the recovery wallet, even while frozen", async () => {
+      await lock();
+      await chain.ok(owner, [getFreezeInstruction({ signer: owner, vault })]);
+      expect(await withdraw(attackerToken, 50n * USDC)).toBe("NotRecovery");
+      expect(await withdraw(await chain.ata(owner, mint, owner.address), 50n * USDC)).toBe("NotRecovery");
+      expect(await withdraw(recoveryToken, 50n * USDC)).toBeNull();
+      expect(chain.balance(recoveryToken)).toBe(50n * USDC);
+    });
+
+    it("can't be hidden: passing another account where the lock goes is refused", async () => {
+      await lock();
+      const decoy = await chain.user();
+      const ix = await getSetPolicyInstructionAsync({ owner, guard: guard.address, perPaymentCap: 50n * USDC, dailyCap: 90n * USDC, lock: decoy.address });
+      expect(await chain.send(owner, [ix])).toBe("ConstraintSeeds");
+      const wd = await getWithdrawInstructionAsync({ owner, mint, ownerToken: attackerToken, amount: 1n, lock: decoy.address });
+      expect(await chain.send(owner, [wd])).toBe("ConstraintSeeds");
+      const op = await getOwnerPayInstructionAsync({ owner, mint, payeeToken: attackerToken, amount: 50n * USDC, invoiceHash: hash(9), verdictHash: hash(9), lock: decoy.address });
+      expect(await chain.send(owner, [op])).toBe("ConstraintSeeds");
+    });
+  });
+
+  describe("attacks on the guard's payment", () => {
+    it("can't hide a flag by passing another account in its place", async () => {
+      const ix = await getPayInstructionAsync({ guard, vault, mint, payeeToken: shopToken, flag: (await chain.user()).address, amount: 1n, invoiceHash: hash(1), verdictHash: hash(1) });
+      expect(await chain.send(guard, [ix])).toBe("ConstraintSeeds");
+    });
+
+    it("can't pay from another owner's vault, even as its own guard elsewhere", async () => {
+      const thief = await chain.user();
+      const [thiefVault] = await findVaultPda({ owner: thief.address });
+      await chain.ok(thief, [await getInitVaultInstructionAsync({ owner: thief, mint, guard: thief.address, perPaymentCap: 1000n * USDC, dailyCap: 1000n * USDC })]);
+      // The thief guards their own vault but names the victim's token account as the source.
+      const ix = await getPayInstructionAsync({ guard: thief, vault: thiefVault, mint, vaultToken, payeeToken: shopToken, flag: await flagFor(shopToken), amount: 1n * USDC, invoiceHash: hash(1), verdictHash: hash(1) });
+      expect(await chain.send(thief, [ix])).not.toBeNull();
+      expect(chain.balance(vaultToken)).toBe(100n * USDC);
+    });
+
+    it("can't pay in a fake token, or into an account of another mint", async () => {
+      const fakeMint = await chain.mint(owner);
+      const fakeShop = await chain.ata(owner, fakeMint, shop.address);
+      expect(await pay(guard, 1n * USDC, 1, fakeShop)).not.toBeNull();
+      expect(chain.balance(vaultToken)).toBe(100n * USDC);
+    });
+
+    it("can't overflow the daily total with a huge amount", async () => {
+      expect(await pay(guard, 2n ** 64n - 1n, 1)).toBe("OverPerPaymentCap");
+      expect(await pay(guard, 0n, 2)).toBe("ZeroAmount");
+    });
   });
 });
