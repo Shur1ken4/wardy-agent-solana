@@ -176,6 +176,9 @@ export function Live() {
             ) : null}
             <Link className="btn btn-secondary" to="/agents">Connect an agent</Link>
           </div>
+          <p className="note hero-note">
+            Building agents that pay? <Link className="link" to="/pricing">Become a design partner</Link>, free during the beta.
+          </p>
           {demo ? (
             <p className="note hero-note">
               {health?.hosted

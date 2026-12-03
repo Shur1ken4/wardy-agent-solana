@@ -9,6 +9,7 @@ const NAV = [
   { to: "/attack-lab", label: "Attack Lab" },
   { to: "/network", label: "Network" },
   { to: "/agents", label: "For agents" },
+  { to: "/pricing", label: "Pricing" },
 ];
 
 /** Says what's true for this mode. Only live mode has a policy the owner really signed. */

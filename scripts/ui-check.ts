@@ -299,6 +299,8 @@ async function main() {
     check("a clean payee says that isn't proof it's safe", /isn't proof it's safe/.test(await textOf(desktop)));
 
 
+    await goto(desktop, "/pricing");
+    await inspect(desktop, "desktop-08-pricing");
     await goto(desktop, "/agents");
     check("the agents' page has the one command", /npm run mcp:config/.test(await textOf(desktop)));
     await clickText(desktop, ".try-form button", "Check it");
@@ -354,6 +356,9 @@ async function main() {
     await inspect(phone, "phone-06-network");
     await goto(phone, "/agents");
     await inspect(phone, "phone-10-for-agents");
+    await goto(phone, "/pricing");
+    check("the pricing page says the beta is free and how to become a design partner", /Free while we're in beta/.test(await textOf(phone)) && /Become a design partner/.test(await textOf(phone)));
+    await inspect(phone, "phone-11-pricing");
 
     await goto(phone, "/");
     await clickText(phone, "button", "Review");

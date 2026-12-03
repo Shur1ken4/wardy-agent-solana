@@ -544,3 +544,23 @@ details > summary:hover { color: var(--ink); }
 .watch-alert { border-left: 3px solid var(--hold-fg); padding: 6px 0 6px 12px; display: grid; gap: 4px; }
 .watch-critical { border-left-color: var(--block-bg); }
 .watch-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+
+/* Pricing */
+.pricing-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.plan { display: flex; flex-direction: column; gap: 10px; }
+.plan-now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-glow); }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plan-head .block-title { margin: 0; }
+.plan-price { font: 500 34px/1.1 var(--head); letter-spacing: -0.02em; }
+.plan-per { font: 400 14px var(--body); color: var(--muted); letter-spacing: 0; }
+.plan-points { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+.faq { display: grid; gap: 10px; }
+.faq summary { cursor: pointer; font-weight: 500; }
+@media (max-width: 1180px) { .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .pricing-grid { grid-template-columns: 1fr; } }
+
+/* Footer */
+.site-footer { border-top: 1px solid var(--line); margin-top: 24px; position: relative; z-index: 1; background: var(--ground); }
+.site-footer-inner { max-width: 1280px; margin: 0 auto; padding: 28px var(--gutter) 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; }
+.site-footer-name { font: 500 15px var(--head); margin: 0 0 4px; }
+.site-footer-links { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 14px; }

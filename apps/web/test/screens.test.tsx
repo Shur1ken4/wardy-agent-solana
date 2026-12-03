@@ -95,8 +95,10 @@ describe("the source itself", () => {
     const allowed = new Set([
       // Links only, opened by a person: the dashboard itself calls nothing outside its own server.
       "https://explorer.solana.com",
-      // A link to the full Attack Lab results in the public repo.
+      // Links to the public repo: the full Attack Lab results, the source and the security policy.
       "https://github.com",
+      // The founder's Telegram, for design partners.
+      "https://t.me",
       // The phone only, after the owner taps Connect: their wallet's transaction needs a recent blockhash from devnet.
       "https://api.devnet.solana.com",
     ]);

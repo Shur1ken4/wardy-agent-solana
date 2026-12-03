@@ -14,13 +14,15 @@ import { Incident } from "./screens/Incident";
 import { Live } from "./screens/Live";
 import { Network } from "./screens/Network";
 import { Policy } from "./screens/Policy";
+import { Pricing } from "./screens/Pricing";
+import { SiteFooter } from "./components/SiteFooter";
 import { SignIn } from "./screens/SignIn";
 
 /** The Wardy Network and the guide for agents are public. Everything else is the owner's. */
 /** The phone app carries Solana and wallet code the dashboard doesn't need, so it loads only on /phone. */
 const Phone = lazy(() => import("./screens/Phone").then((module) => ({ default: module.Phone })));
 
-const PUBLIC_PAGES = new Set(["/network", "/agents"]);
+const PUBLIC_PAGES = new Set(["/network", "/agents", "/pricing"]);
 export const isLocked = (path: string, needsCredential: boolean): boolean => needsCredential && !PUBLIC_PAGES.has(path);
 
 function NotFound() {
@@ -53,6 +55,8 @@ function Console() {
         return <Network />;
       case "/agents":
         return <Agents />;
+      case "/pricing":
+        return <Pricing />;
       case "/incident":
         return <Incident />;
       default:
@@ -72,6 +76,7 @@ function Console() {
         </div>
       ) : null}
       {screen}
+      <SiteFooter />
       {locked ? null : <HoldAlert />}
       <AnimatePresence>
         {openVerdict && !locked ? (
